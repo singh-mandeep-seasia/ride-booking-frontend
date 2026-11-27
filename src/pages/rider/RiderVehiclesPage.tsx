@@ -1,0 +1,189 @@
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Car, Plus, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { EmptyState } from "@/components/common/EmptyState";
+import { ErrorState } from "@/components/common/ErrorState";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { StatusBadge } from "@/components/common/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useVehicles } from "@/hooks/useVehicles";
+import { vehicleSchema, type VehicleFormValues } from "@/schemas/booking.schema";
+import { vehicleService } from "@/services/vehicle.service";
+import { toast } from "@/store/toastStore";
+import { handleAppError } from "@/utils/errorHandler";
+
+export function RiderVehiclesPage() {
+  const { vehicles, categories, loading, error, refetch } = useVehicles();
+  const [submitting, setSubmitting] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(vehicleSchema),
+    defaultValues: { year: 2024 },
+  });
+
+  const onAddVehicle = async (values: VehicleFormValues) => {
+    setSubmitting(true);
+    try {
+      await vehicleService.create(values);
+      toast.success("Vehicle added", "Submitted for verification.");
+      reset({ year: 2024 });
+      void refetch();
+    } catch (err) {
+      toast.error("Could not add vehicle", handleAppError(err, "RiderVehicles.create").message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteId) return;
+    try {
+      await vehicleService.remove(deleteId);
+      toast.info("Vehicle removed");
+      setDeleteId(null);
+      void refetch();
+    } catch (err) {
+      toast.error("Delete failed", handleAppError(err, "RiderVehicles.delete").message);
+    }
+  };
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-12">
+      <div className="lg:col-span-5">
+        <Card>
+          <CardHeader>
+            <CardTitle>Register a Vehicle</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit(onAddVehicle)} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="make">Make</Label>
+                  <Input id="make" placeholder="Maruti" {...register("make")} />
+                  {errors.make && <p className="text-xs text-red-600">{errors.make.message}</p>}
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="model">Model</Label>
+                  <Input id="model" placeholder="Dzire" {...register("model")} />
+                  {errors.model && <p className="text-xs text-red-600">{errors.model.message}</p>}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="year">Year</Label>
+                  <Input id="year" type="number" {...register("year")} />
+                  {errors.year && <p className="text-xs text-red-600">{errors.year.message}</p>}
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="color">Color</Label>
+                  <Input id="color" placeholder="White" {...register("color")} />
+                  {errors.color && <p className="text-xs text-red-600">{errors.color.message}</p>}
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="license_plate">License Plate</Label>
+                <Input id="license_plate" placeholder="DL 01 AB 1234" {...register("license_plate")} />
+                {errors.license_plate && (
+                  <p className="text-xs text-red-600">{errors.license_plate.message}</p>
+                )}
+              </div>
+              {categories.length > 0 && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="category_id">Category</Label>
+                  <select
+                    id="category_id"
+                    {...register("category_id")}
+                    className="h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm"
+                  >
+                    <option value="">Select category</option>
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <Button type="submit" className="w-full" disabled={submitting}>
+                <Plus className="h-4 w-4" />
+                {submitting ? "Adding..." : "Add Vehicle"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="lg:col-span-7">
+        <Card>
+          <CardHeader>
+            <CardTitle>Your Registered Vehicles</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <LoadingSpinner label="Loading vehicles..." />
+            ) : error ? (
+              <ErrorState message={error} onRetry={() => void refetch()} />
+            ) : vehicles.length === 0 ? (
+              <EmptyState
+                title="No vehicles registered"
+                description="Add a vehicle on the left to start accepting rides."
+              />
+            ) : (
+              <div className="divide-y divide-neutral-100">
+                {vehicles.map((v) => (
+                  <div key={v.id} className="flex items-center justify-between py-4">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100">
+                        <Car className="h-5 w-5 text-neutral-900" />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-neutral-950">
+                          {v.make} {v.model} ({v.year})
+                        </p>
+                        <p className="text-xs text-neutral-500">
+                          {v.color} &bull; {v.license_plate}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <StatusBadge status={v.verification_status || "pending"} />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setDeleteId(v.id)}
+                        aria-label="Delete vehicle"
+                      >
+                        <Trash2 className="h-4 w-4 text-red-500" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteId)}
+        onOpenChange={(open) => !open && setDeleteId(null)}
+        title="Remove vehicle?"
+        description="This vehicle will no longer be available for your rides."
+        confirmLabel="Remove"
+        destructive
+        onConfirm={() => void handleDelete()}
+      />
+    </div>
+  );
+}

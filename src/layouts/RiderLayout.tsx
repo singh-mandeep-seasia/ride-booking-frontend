@@ -1,0 +1,112 @@
+import { Link, NavLink, Outlet } from "react-router-dom";
+import {
+  Bell,
+  Car,
+  FileText,
+  History,
+  LayoutDashboard,
+  LogOut,
+  Navigation,
+  Radio,
+  User,
+  Wallet,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
+import { cn } from "@/utils/cn";
+
+const RIDER_NAV = [
+  { to: "/rider/dashboard", label: "Home", icon: LayoutDashboard },
+  { to: "/rider/requests", label: "Requests", icon: Radio },
+  { to: "/rider/active-ride", label: "Active", icon: Navigation },
+  { to: "/rider/earnings", label: "Earnings", icon: Wallet },
+  { to: "/rider/history", label: "History", icon: History },
+  { to: "/rider/vehicles", label: "Vehicles", icon: Car },
+  { to: "/rider/documents", label: "Docs", icon: FileText },
+  { to: "/rider/notifications", label: "Alerts", icon: Bell },
+  { to: "/rider/profile", label: "Profile", icon: User },
+];
+
+export function RiderLayout() {
+  const { user, logout } = useAuth();
+
+  return (
+    <div className="min-h-screen bg-neutral-50 pb-20 md:pb-8">
+      <header className="sticky top-0 z-30 border-b border-neutral-200 bg-neutral-950 text-white">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+          <Link to="/rider/dashboard" className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-neutral-950">
+              <Car className="h-4 w-4" />
+            </span>
+            <div>
+              <span className="text-base font-bold tracking-tight">VeloRide</span>
+              <span className="ml-2 rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
+                Driver
+              </span>
+            </div>
+          </Link>
+
+          <nav className="hidden items-center gap-1 lg:flex">
+            {RIDER_NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  cn(
+                    "rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
+                    isActive
+                      ? "bg-white text-neutral-950"
+                      : "text-neutral-300 hover:bg-white/10 hover:text-white"
+                  )
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <span className="hidden text-xs text-neutral-300 sm:inline">
+              {user?.full_name || user?.email}
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-neutral-200 hover:bg-white/10 hover:text-white"
+              onClick={() => void logout("/rider/login")}
+            >
+              <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">Sign out</span>
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-6">
+        <Outlet />
+      </main>
+
+      {/* Mobile-first bottom navigation */}
+      <nav className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t border-neutral-200 bg-white px-1 py-1.5 lg:hidden">
+        {RIDER_NAV.slice(0, 5).map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                cn(
+                  "flex flex-col items-center gap-0.5 rounded-lg px-2 py-1 text-[11px] font-medium",
+                  isActive ? "text-neutral-950" : "text-neutral-400"
+                )
+              }
+            >
+              <Icon className="h-4 w-4" />
+              {item.label}
+            </NavLink>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
