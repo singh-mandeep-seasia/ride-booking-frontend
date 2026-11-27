@@ -5,6 +5,7 @@ import { authService } from "@/services/auth.service";
 import { useAuthStore } from "@/store/authStore";
 import { toast } from "@/store/toastStore";
 import type { LoginPayload, RegisterPayload, UserRole } from "@/types";
+import { getDemoUser } from "@/utils/demoAdapter";
 import { handleAppError } from "@/utils/errorHandler";
 
 export function useAuth() {
@@ -113,12 +114,28 @@ export function useAuth() {
     }
   }, [accessToken, setUser]);
 
+  const loginDemo = useCallback(
+    (role: UserRole) => {
+      const demoUser = getDemoUser(role);
+      setAuth({
+        user: demoUser,
+        accessToken: `demo-access-${role}-${Date.now()}`,
+        refreshToken: null,
+      });
+      toast.success("Demo Mode active", `Signed in as ${demoUser.full_name} (${role}).`);
+      const target = ROLE_HOME_ROUTES[demoUser.role] || "/customer/dashboard";
+      navigate(target, { replace: true });
+    },
+    [navigate, setAuth]
+  );
+
   return {
     user,
     accessToken,
     isAuthenticated,
     isLoading,
     login,
+    loginDemo,
     register,
     logout,
     refreshCurrentUser,

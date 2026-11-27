@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, Loader2, Shield } from "lucide-react";
+import { Eye, EyeOff, Loader2, Shield, Sparkles } from "lucide-react";
 import promoBusinessImg from "@/assets/images/promo-business.jpg";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { AuthLayout } from "@/layouts/AuthLayout";
 import { loginSchema, type LoginFormValues } from "@/schemas/auth.schema";
 
 export function ManagerLoginPage() {
-  const { login, isLoading } = useAuth();
+  const { login, loginDemo, isLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -80,6 +80,26 @@ export function ManagerLoginPage() {
           ) : (
             "Access Manager Dashboard"
           )}
+        </Button>
+
+        <div className="relative py-2">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t border-neutral-200" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-white px-2 text-neutral-400">Or preview without backend</span>
+          </div>
+        </div>
+
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="w-full border-neutral-300 bg-neutral-50 hover:bg-neutral-100"
+          onClick={() => loginDemo("manager")}
+        >
+          <Sparkles className="h-4 w-4 text-neutral-900" />
+          Continue as Demo Manager
         </Button>
       </form>
     </AuthLayout>

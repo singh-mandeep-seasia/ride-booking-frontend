@@ -1,10 +1,13 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { API_ENDPOINTS } from "@/constants";
 import { useAuthStore } from "@/store/authStore";
+import { handleDemoRequest, isDemoSession } from "@/utils/demoAdapter";
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
 }
+
+const defaultAdapter = axios.getAdapter(axios.defaults.adapter);
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8000",
@@ -12,6 +15,12 @@ const api = axios.create({
     "Content-Type": "application/json",
   },
   timeout: 15000,
+  adapter: async (config) => {
+    if (isDemoSession()) {
+      return handleDemoRequest(config);
+    }
+    return defaultAdapter(config);
+  },
 });
 
 let refreshPromise: Promise<string | null> | null = null;

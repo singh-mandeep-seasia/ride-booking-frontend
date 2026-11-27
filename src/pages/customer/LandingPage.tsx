@@ -34,6 +34,43 @@ const FLEET_SHOWCASE = [
   },
 ];
 
+const POPULAR_ROUTES = [
+  {
+    label: "Connaught Place → IGI Airport",
+    pickup: {
+      id: "pop-1p",
+      label: "Connaught Place",
+      address: "Connaught Place, New Delhi",
+      latitude: 28.6315,
+      longitude: 77.2167,
+    },
+    dropoff: {
+      id: "pop-1d",
+      label: "IGI Airport T3",
+      address: "Terminal 3, IGI Airport, New Delhi",
+      latitude: 28.5562,
+      longitude: 77.1,
+    },
+  },
+  {
+    label: "Hauz Khas → Cyber Hub",
+    pickup: {
+      id: "pop-2p",
+      label: "Hauz Khas",
+      address: "Hauz Khas Village, New Delhi",
+      latitude: 28.5494,
+      longitude: 77.2001,
+    },
+    dropoff: {
+      id: "pop-2d",
+      label: "Cyber Hub",
+      address: "DLF Cyber City, Gurugram",
+      latitude: 28.495,
+      longitude: 77.0895,
+    },
+  },
+];
+
 export function LandingPage() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuthStore();
@@ -111,7 +148,7 @@ export function LandingPage() {
 
             <form
               onSubmit={handleSearchRide}
-              className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm"
+              className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-md"
             >
               <LocationAutocompleteInput
                 value={pickupQuery}
@@ -127,6 +164,23 @@ export function LandingPage() {
                 placeholder="Enter destination"
                 dotColor="emerald"
               />
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {POPULAR_ROUTES.map((route) => (
+                  <button
+                    key={route.label}
+                    type="button"
+                    onClick={() => {
+                      setPickup(route.pickup);
+                      setDropoff(route.dropoff);
+                      setPickupQuery(route.pickup.address);
+                      setDropoffQuery(route.dropoff.address);
+                    }}
+                    className="rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-[11px] font-medium text-neutral-600 transition-colors hover:border-neutral-950 hover:text-neutral-950"
+                  >
+                    {route.label}
+                  </button>
+                ))}
+              </div>
               <Button type="submit" size="lg" className="w-full">
                 See prices &amp; book
                 <ArrowRight className="h-4 w-4" />
@@ -181,7 +235,10 @@ export function LandingPage() {
 
           <div className="grid gap-6 md:grid-cols-3">
             {FLEET_SHOWCASE.map((tier) => (
-              <Card key={tier.name} className="overflow-hidden border-neutral-200 bg-white">
+              <Card
+                key={tier.name}
+                className="overflow-hidden border-neutral-200 bg-white transition-all hover:-translate-y-1 hover:shadow-md"
+              >
                 <div className="flex h-44 items-center justify-center bg-white p-6">
                   <img
                     src={tier.image}
