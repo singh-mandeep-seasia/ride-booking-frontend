@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, Navigation, Tag } from "lucide-react";
+import { Loader2, MapPin, Navigation, Tag } from "lucide-react";
 import vehicleMotoImg from "@/assets/images/vehicle-moto.jpg";
 import vehicleSedanImg from "@/assets/images/vehicle-sedan.jpg";
 import vehicleSuvImg from "@/assets/images/vehicle-suv.jpg";
+import { Modal } from "@/components/common/Modal";
 import { LocationAutocompleteInput } from "@/components/forms/LocationAutocompleteInput";
 import { RideMap } from "@/components/maps/RideMap";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ export function BookRidePage() {
   const [estimate, setEstimate] = useState<FareEstimateResponse | null>(null);
   const [calculating, setCalculating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
 
   useEffect(() => {
     vehicleService
@@ -124,6 +126,7 @@ export function BookRidePage() {
       });
 
       toast.success("Ride booked!", "Searching for nearby drivers.");
+      setConfirmModalOpen(false);
       resetDraft();
       navigate(`/customer/ride/${res.data.id}`);
     } catch (err) {
@@ -280,16 +283,9 @@ export function BookRidePage() {
               size="lg"
               className="mt-2 w-full"
               disabled={submitting || !pickup || !dropoff || !selectedCategory}
-              onClick={() => void handleConfirmBooking()}
+              onClick={() => setConfirmModalOpen(true)}
             >
-              {submitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Confirming booking...
-                </>
-              ) : (
-                "Confirm & Book Ride"
-              )}
+              Confirm &amp; Book Ride
             </Button>
           </CardContent>
         </Card>
@@ -315,6 +311,82 @@ export function BookRidePage() {
           />
         </div>
       </div>
+
+      <Modal
+        open={confirmModalOpen}
+        onOpenChange={setConfirmModalOpen}
+        title="Confirm your ride"
+        description="Review your trip summary before requesting a driver."
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={submitting}
+              onClick={() => setConfirmModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={submitting}
+              onClick={() => void handleConfirmBooking()}
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Requesting driver...
+                </>
+              ) : (
+                "Request Ride Now"
+              )}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4 text-sm">
+          <div className="space-y-2.5 rounded-xl bg-neutral-50 p-3.5">
+            <div className="flex items-start gap-2.5">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-neutral-950" />
+              <div>
+                <p className="text-xs text-neutral-500">Pickup</p>
+                <p className="font-medium text-neutral-950">
+                  {pickup?.address || pickup?.label}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <div>
+                <p className="text-xs text-neutral-500">Destination</p>
+                <p className="font-medium text-neutral-950">
+                  {dropoff?.address || dropoff?.label}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {selectedCategory && (
+            <div className="flex items-center justify-between rounded-xl border border-neutral-200 p-3.5">
+              <div>
+                <p className="font-semibold text-neutral-950">{selectedCategory.name}</p>
+                <p className="text-xs text-neutral-500">
+                  {route ? `${formatDistance(route.distance_km)} • ${formatDuration(route.duration_minutes)}` : selectedCategory.description}
+                </p>
+              </div>
+              <p className="text-base font-bold text-neutral-950">
+                {formatCurrency(selectedCategory.estimated_fare ?? selectedCategory.base_fare)}
+              </p>
+            </div>
+          )}
+
+          {estimate?.discount_amount ? (
+            <p className="text-xs font-medium text-emerald-700">
+              Promo discount applied: -{formatCurrency(estimate.discount_amount)}
+            </p>
+          ) : null}
+        </div>
+      </Modal>
     </div>
   );
 }
