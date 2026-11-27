@@ -15,19 +15,19 @@ import { useBookingStore } from "@/store/bookingStore";
 
 const FLEET_SHOWCASE = [
   {
-    name: "VeloGo",
+    name: "RydrGo",
     description: "Affordable everyday compact rides for solo commuters.",
     capacity: "4 seats",
     image: vehicleSedanImg,
   },
   {
-    name: "VeloXL",
+    name: "RydrXL",
     description: "Spacious SUVs for groups, families, and airport luggage.",
     capacity: "6 seats",
     image: vehicleSuvImg,
   },
   {
-    name: "VeloMoto",
+    name: "RydrMoto",
     description: "Beat city traffic with quick, nimble two-wheeler rides.",
     capacity: "1 seat",
     image: vehicleMotoImg,
@@ -60,7 +60,7 @@ export function LandingPage() {
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-950 text-white">
                 <Car className="h-5 w-5" />
               </span>
-              <span className="text-xl font-bold tracking-tight">VeloRide</span>
+              <span className="text-xl font-bold tracking-tight">Rydr</span>
             </Link>
             <nav className="hidden items-center gap-6 text-sm font-medium text-neutral-600 md:flex">
               <Link to="/customer/book-ride" className="hover:text-neutral-950">
@@ -103,7 +103,7 @@ export function LandingPage() {
               On-demand urban mobility
             </div>
             <h1 className="text-4xl font-extrabold tracking-tight text-neutral-950 sm:text-5xl">
-              Go anywhere with VeloRide
+              Go anywhere with Rydr
             </h1>
             <p className="text-base text-neutral-600">
               Request a ride in seconds, see upfront fares, and track your driver live from pickup to drop-off.
@@ -264,7 +264,7 @@ export function LandingPage() {
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6">
           <div className="flex items-center gap-2.5 text-white">
             <Car className="h-5 w-5" />
-            <span className="text-lg font-bold">VeloRide</span>
+            <span className="text-lg font-bold">Rydr</span>
           </div>
           <div className="flex flex-wrap gap-6 text-sm">
             <Link to="/customer/login" className="hover:text-white">
@@ -278,7 +278,7 @@ export function LandingPage() {
             </Link>
           </div>
           <p className="text-xs text-neutral-500">
-            &copy; {new Date().getFullYear()} VeloRide Mobility.
+            &copy; {new Date().getFullYear()} Rydr Mobility.
           </p>
         </div>
       </footer>

@@ -48,7 +48,7 @@ export function RiderSignupPage() {
 
   return (
     <AuthLayout
-      title="Drive with VeloRide"
+      title="Drive with Rydr"
       subtitle="Register as a driver partner and upload your documents for verification."
       imageSrc={riderSignupImg}
       imageAlt="Driver standing beside a modern black sedan"

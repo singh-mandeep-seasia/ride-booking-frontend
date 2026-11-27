@@ -39,7 +39,7 @@ export function RiderLayout() {
               <Car className="h-4 w-4" />
             </span>
             <div>
-              <span className="text-base font-bold tracking-tight">VeloRide</span>
+              <span className="text-base font-bold tracking-tight">Rydr</span>
               <span className="ml-2 rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
                 Driver
               </span>

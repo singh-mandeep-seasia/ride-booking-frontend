@@ -60,7 +60,7 @@ export const useAuthStore = create<AuthState>()(
       },
     }),
     {
-      name: "veloride-auth",
+      name: "rydr-auth",
       partialize: (state) => ({
         user: state.user,
         accessToken: state.accessToken,

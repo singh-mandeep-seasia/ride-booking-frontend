@@ -27,7 +27,7 @@ export function AuthLayout({
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-950 text-white">
               <Car className="h-5 w-5" />
             </span>
-            <span className="text-lg font-bold tracking-tight">VeloRide</span>
+            <span className="text-lg font-bold tracking-tight">Rydr</span>
           </Link>
           <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-700">
             {portalLabel}
@@ -43,7 +43,7 @@ export function AuthLayout({
         </div>
 
         <p className="text-xs text-neutral-400">
-          &copy; {new Date().getFullYear()} VeloRide Mobility. All rights reserved.
+          &copy; {new Date().getFullYear()} Rydr Mobility. All rights reserved.
         </p>
       </div>
 

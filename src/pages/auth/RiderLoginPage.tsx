@@ -87,7 +87,7 @@ export function RiderLoginPage() {
         </Button>
 
         <p className="text-center text-sm text-neutral-500">
-          Want to drive with VeloRide?{" "}
+          Want to drive with Rydr?{" "}
           <Link to="/rider/signup" className="font-semibold text-neutral-950 hover:underline">
             Apply as a driver
           </Link>

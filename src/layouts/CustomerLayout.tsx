@@ -39,7 +39,7 @@ export function CustomerLayout() {
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-neutral-950 text-white">
                 <Car className="h-4 w-4" />
               </span>
-              <span className="text-lg font-bold tracking-tight">VeloRide</span>
+              <span className="text-lg font-bold tracking-tight">Rydr</span>
             </Link>
 
             <nav className="hidden items-center gap-1 md:flex">

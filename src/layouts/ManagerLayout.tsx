@@ -42,7 +42,7 @@ export function ManagerLayout() {
             <Car className="h-4 w-4" />
           </span>
           <div>
-            <span className="text-base font-bold tracking-tight text-neutral-950">VeloRide</span>
+            <span className="text-base font-bold tracking-tight text-neutral-950">Rydr</span>
             <span className="ml-1.5 text-xs font-medium text-neutral-400">Ops</span>
           </div>
         </div>
@@ -92,7 +92,7 @@ export function ManagerLayout() {
         <header className="flex h-16 items-center justify-between border-b border-neutral-200 bg-white px-4 sm:px-6 lg:hidden">
           <Link to="/manager/dashboard" className="flex items-center gap-2 font-bold text-neutral-950">
             <Car className="h-5 w-5" />
-            VeloRide Ops
+            Rydr Ops
           </Link>
           <Button variant="outline" size="sm" onClick={() => void logout("/manager/login")}>
             Sign out

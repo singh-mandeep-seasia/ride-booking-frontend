@@ -42,7 +42,7 @@ export function ManagerLoginPage() {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="email">Work email</Label>
-          <Input id="email" type="email" placeholder="ops@veloride.com" {...register("email")} />
+          <Input id="email" type="email" placeholder="ops@rydr.com" {...register("email")} />
           {errors.email && (
             <p className="text-xs text-red-600">{errors.email.message}</p>
           )}

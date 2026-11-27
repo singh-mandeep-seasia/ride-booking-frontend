@@ -1,6 +1,6 @@
-# VeloRide — Ride Booking Platform Frontend
+# Rydr — Ride Booking Platform Frontend
 
-Modern, responsive React + TypeScript frontend for the VeloRide ride-booking platform, supporting **Customer**, **Rider (Driver)**, and **Manager (Admin)** portals.
+Modern, responsive React + TypeScript frontend for the Rydr ride-booking platform, supporting **Customer**, **Rider (Driver)**, and **Manager (Admin)** portals.
 
 ## Tech Stack
 

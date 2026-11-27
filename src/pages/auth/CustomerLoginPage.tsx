@@ -93,7 +93,7 @@ export function CustomerLoginPage() {
         </Button>
 
         <div className="pt-2 text-center text-sm text-neutral-500">
-          New to VeloRide?{" "}
+          New to Rydr?{" "}
           <Link to="/customer/signup" className="font-semibold text-neutral-950 hover:underline">
             Create an account
           </Link>

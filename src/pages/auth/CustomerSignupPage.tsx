@@ -30,7 +30,7 @@ export function CustomerSignupPage() {
   return (
     <AuthLayout
       title="Create your account"
-      subtitle="Join VeloRide for reliable pickups, transparent fares, and live tracking."
+      subtitle="Join Rydr for reliable pickups, transparent fares, and live tracking."
       imageSrc={customerSignupImg}
       imageAlt="Passenger stepping into a modern black sedan"
       portalLabel="Customer Registration"
