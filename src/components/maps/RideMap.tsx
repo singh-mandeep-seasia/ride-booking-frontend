@@ -87,14 +87,15 @@ const DEFAULT_CENTER: [number, number] = [28.6139, 77.209];
 const TILE_STYLES = {
   clean: {
     label: "Minimal",
-    url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    className: "rydr-map-minimal",
   },
   standard: {
     label: "Streets",
-    url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    className: "",
   },
 } as const;
 
@@ -156,7 +157,12 @@ export function RideMap({
         zoomControl={false}
         className="h-full w-full min-h-[340px]"
       >
-        <TileLayer attribution={activeTile.attribution} url={activeTile.url} />
+        <TileLayer
+          key={tileMode}
+          attribution={activeTile.attribution}
+          url={activeTile.url}
+          className={activeTile.className}
+        />
         <MapController
           points={points}
           recenterSignal={recenterSignal}

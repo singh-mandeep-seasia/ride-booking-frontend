@@ -22,3 +22,7 @@
   font-family: var(--font-sans);
   z-index: 1;
 }
+
+.rydr-map-minimal {
+  filter: grayscale(85%) contrast(1.04) brightness(1.03);
+}
