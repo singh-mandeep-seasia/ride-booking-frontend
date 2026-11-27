@@ -275,6 +275,8 @@ export function RideDetailPage() {
                 ? { lat: driverPos.lat, lng: driverPos.lng, label: booking.driver?.full_name || "Driver" }
                 : null
             }
+            distanceKm={booking.distance_km}
+            durationMinutes={booking.duration_minutes}
           />
         </div>
       </div>

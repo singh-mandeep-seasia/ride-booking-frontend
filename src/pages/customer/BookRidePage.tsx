@@ -310,6 +310,8 @@ export function BookRidePage() {
                 : null
             }
             routeCoords={route?.polyline ?? route?.geometry}
+            distanceKm={route?.distance_km}
+            durationMinutes={route?.duration_minutes}
           />
         </div>
       </div>
