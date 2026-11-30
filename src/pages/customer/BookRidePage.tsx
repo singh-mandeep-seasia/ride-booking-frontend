@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, MapPin, Navigation, Tag } from "lucide-react";
+import { Loader2, MapPin, Navigation, Tag, Users } from "lucide-react";
 import vehicleMotoImg from "@/assets/images/vehicle-moto.jpg";
 import vehicleSedanImg from "@/assets/images/vehicle-sedan.jpg";
 import vehicleSuvImg from "@/assets/images/vehicle-suv.jpg";
@@ -19,12 +19,20 @@ import { toast } from "@/store/toastStore";
 import type { FareEstimateResponse, VehicleCategory } from "@/types";
 import { cn } from "@/utils/cn";
 import { handleAppError } from "@/utils/errorHandler";
-import { formatCurrency, formatDistance, formatDuration } from "@/utils/formatters";
+import {
+  formatCurrency,
+  formatDistance,
+  formatDuration,
+} from "@/utils/formatters";
 
 function getCategoryImage(name: string): string {
   const lower = name.toLowerCase();
   if (lower.includes("suv") || lower.includes("xl")) return vehicleSuvImg;
-  if (lower.includes("moto") || lower.includes("bike") || lower.includes("scooter")) {
+  if (
+    lower.includes("moto") ||
+    lower.includes("bike") ||
+    lower.includes("scooter")
+  ) {
     return vehicleMotoImg;
   }
   return vehicleSedanImg;
@@ -46,8 +54,12 @@ export function BookRidePage() {
     resetDraft,
   } = useBookingStore();
 
-  const [pickupQuery, setPickupQuery] = useState(pickup?.address || pickup?.label || "");
-  const [dropoffQuery, setDropoffQuery] = useState(dropoff?.address || dropoff?.label || "");
+  const [pickupQuery, setPickupQuery] = useState(
+    pickup?.address || pickup?.label || "",
+  );
+  const [dropoffQuery, setDropoffQuery] = useState(
+    dropoff?.address || dropoff?.label || "",
+  );
   const [categories, setCategories] = useState<VehicleCategory[]>([]);
   const [estimate, setEstimate] = useState<FareEstimateResponse | null>(null);
   const [calculating, setCalculating] = useState(false);
@@ -67,7 +79,10 @@ export function BookRidePage() {
 
   const handleCalculateRouteAndFare = async (appliedCoupon?: string) => {
     if (!pickup || !dropoff) {
-      toast.warning("Select locations", "Please choose both pickup and destination.");
+      toast.warning(
+        "Select locations",
+        "Please choose both pickup and destination.",
+      );
       return;
     }
 
@@ -92,7 +107,10 @@ export function BookRidePage() {
 
       setRoute(routeRes.data);
       setEstimate(estimateRes.data);
-      if (estimateRes.data.categories && estimateRes.data.categories.length > 0) {
+      if (
+        estimateRes.data.categories &&
+        estimateRes.data.categories.length > 0
+      ) {
         setCategories(estimateRes.data.categories);
         if (!selectedCategory) {
           setSelectedCategory(estimateRes.data.categories[0]);
@@ -108,7 +126,10 @@ export function BookRidePage() {
 
   const handleConfirmBooking = async () => {
     if (!pickup || !dropoff || !selectedCategory) {
-      toast.warning("Incomplete booking", "Select pickup, destination, and vehicle type.");
+      toast.warning(
+        "Incomplete booking",
+        "Select pickup, destination, and vehicle type.",
+      );
       return;
     }
 
@@ -192,11 +213,15 @@ export function BookRidePage() {
               <div className="flex items-center justify-between rounded-xl bg-neutral-100 px-4 py-3 text-sm">
                 <div>
                   <span className="text-neutral-500">Distance: </span>
-                  <span className="font-semibold">{formatDistance(route.distance_km)}</span>
+                  <span className="font-semibold">
+                    {formatDistance(route.distance_km)}
+                  </span>
                 </div>
                 <div>
                   <span className="text-neutral-500">ETA: </span>
-                  <span className="font-semibold">{formatDuration(route.duration_minutes)}</span>
+                  <span className="font-semibold">
+                    {formatDuration(route.duration_minutes)}
+                  </span>
                 </div>
               </div>
             )}
@@ -211,7 +236,8 @@ export function BookRidePage() {
           <CardContent className="space-y-3">
             {categories.length === 0 ? (
               <p className="text-sm text-neutral-500">
-                Enter your pickup and destination to view available vehicle options.
+                Enter your pickup and destination to view available vehicle
+                options.
               </p>
             ) : (
               categories.map((cat) => {
@@ -225,7 +251,7 @@ export function BookRidePage() {
                       "flex w-full items-center justify-between rounded-xl border p-3.5 text-left transition-all",
                       isSelected
                         ? "border-neutral-950 bg-neutral-50 ring-1 ring-neutral-950"
-                        : "border-neutral-200 hover:border-neutral-300"
+                        : "border-neutral-200 hover:border-neutral-300",
                     )}
                   >
                     <div className="flex items-center gap-3">
@@ -235,9 +261,20 @@ export function BookRidePage() {
                         className="h-12 w-16 rounded-lg bg-white object-contain p-1"
                       />
                       <div>
-                        <p className="font-semibold text-neutral-950">{cat.name}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-semibold text-neutral-950">
+                            {cat.name}
+                          </p>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600">
+                            <Users className="h-3 w-3" />
+                            {cat.capacity}
+                          </span>
+                        </div>
                         <p className="text-xs text-neutral-500">
-                          {cat.eta_minutes ? `${cat.eta_minutes} min away` : cat.description || "Standard"}
+                          {cat.eta_minutes
+                            ? `${cat.eta_minutes} min away`
+                            : "Nearby"}
+                          {cat.description ? ` • ${cat.description}` : ""}
                         </p>
                       </div>
                     </div>
@@ -297,12 +334,20 @@ export function BookRidePage() {
           <RideMap
             pickup={
               pickup
-                ? { lat: pickup.latitude, lng: pickup.longitude, label: pickup.label }
+                ? {
+                    lat: pickup.latitude,
+                    lng: pickup.longitude,
+                    label: pickup.label,
+                  }
                 : null
             }
             dropoff={
               dropoff
-                ? { lat: dropoff.latitude, lng: dropoff.longitude, label: dropoff.label }
+                ? {
+                    lat: dropoff.latitude,
+                    lng: dropoff.longitude,
+                    label: dropoff.label,
+                  }
                 : null
             }
             routeCoords={route?.polyline ?? route?.geometry}
@@ -369,20 +414,27 @@ export function BookRidePage() {
           {selectedCategory && (
             <div className="flex items-center justify-between rounded-xl border border-neutral-200 p-3.5">
               <div>
-                <p className="font-semibold text-neutral-950">{selectedCategory.name}</p>
+                <p className="font-semibold text-neutral-950">
+                  {selectedCategory.name}
+                </p>
                 <p className="text-xs text-neutral-500">
-                  {route ? `${formatDistance(route.distance_km)} • ${formatDuration(route.duration_minutes)}` : selectedCategory.description}
+                  {route
+                    ? `${formatDistance(route.distance_km)} • ${formatDuration(route.duration_minutes)}`
+                    : selectedCategory.description}
                 </p>
               </div>
               <p className="text-base font-bold text-neutral-950">
-                {formatCurrency(selectedCategory.estimated_fare ?? selectedCategory.base_fare)}
+                {formatCurrency(
+                  selectedCategory.estimated_fare ?? selectedCategory.base_fare,
+                )}
               </p>
             </div>
           )}
 
           {estimate?.discount_amount ? (
             <p className="text-xs font-medium text-emerald-700">
-              Promo discount applied: -{formatCurrency(estimate.discount_amount)}
+              Promo discount applied: -
+              {formatCurrency(estimate.discount_amount)}
             </p>
           ) : null}
         </div>

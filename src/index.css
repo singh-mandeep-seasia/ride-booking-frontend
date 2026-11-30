@@ -24,5 +24,20 @@
 }
 
 .rydr-map-minimal {
-  filter: grayscale(85%) contrast(1.04) brightness(1.03);
+  filter: grayscale(92%) brightness(1.06) contrast(0.92);
+}
+
+.rydr-map-streets {
+  filter: saturate(0.75) brightness(1.04) contrast(0.95);
+}
+
+.rydr-div-icon {
+  background: transparent !important;
+  border: none !important;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  padding: 2px;
 }
