@@ -22,20 +22,35 @@ export function normalizeApiError(error: unknown): NormalizedApiError {
     }
 
     const { status, data } = axiosErr.response;
-    const message =
-      (typeof data?.detail === "string" && data.detail) ||
-      (typeof data?.message === "string" && data.message) ||
-      (typeof data?.error === "string" && data.error) ||
-      getDefaultStatusMessage(status);
-
     const fieldErrors: Record<string, string[]> = {};
-    if (data && typeof data === "object") {
+    let detailMessage: string | undefined;
+
+    if (Array.isArray(data?.detail)) {
+      const items = data.detail as Array<{ loc?: Array<string | number>; msg?: string }>;
+      const messages: string[] = [];
+      for (const item of items) {
+        if (!item?.msg) continue;
+        const field = item.loc?.length ? String(item.loc[item.loc.length - 1]) : "field";
+        fieldErrors[field] = [...(fieldErrors[field] ?? []), item.msg];
+        messages.push(`${field}: ${item.msg}`);
+      }
+      if (messages.length > 0) {
+        detailMessage = messages.join(" | ");
+      }
+    } else if (data && typeof data === "object") {
       for (const [key, val] of Object.entries(data)) {
         if (Array.isArray(val) && val.every((item) => typeof item === "string")) {
           fieldErrors[key] = val;
         }
       }
     }
+
+    const message =
+      (typeof data?.detail === "string" && data.detail) ||
+      detailMessage ||
+      (typeof data?.message === "string" && data.message) ||
+      (typeof data?.error === "string" && data.error) ||
+      getDefaultStatusMessage(status);
 
     return {
       status,

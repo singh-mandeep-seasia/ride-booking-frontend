@@ -1,37 +1,79 @@
 import api from "./api";
-import { API_ENDPOINTS } from "@/constants";
-import type { LoginPayload, RegisterPayload, User } from "@/types";
+import { API_ENDPOINTS, API_ID_TO_ROLE, ROLE_TO_API_ID } from "@/constants";
+import type { ApiResponse, ApiUserRole, LoginPayload, RegisterPayload, User } from "@/types";
 
-export interface AuthResponse {
-  user?: User;
-  access?: string;
-  access_token?: string;
-  refresh?: string;
-  refresh_token?: string;
-  token?: string;
-  message?: string;
+export interface BackendUserResponse {
+  id: number;
+  first_name: string;
+  last_name: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  role: ApiUserRole;
+  is_active: boolean;
+  profile_image_url?: string | null;
+  language?: string | null;
+  city?: string | null;
+  latitude?: string | null;
+  longitude?: string | null;
+  referral_code?: string | null;
+  referred_by?: number | null;
+}
+
+export interface BackendLoginResponse {
+  user: BackendUserResponse;
+  access_token: string;
+  token_type: string;
+}
+
+export function mapBackendUser(raw: BackendUserResponse): User {
+  return {
+    id: String(raw.id),
+    first_name: raw.first_name,
+    last_name: raw.last_name,
+    full_name: raw.full_name,
+    email: raw.email,
+    phone: raw.phone,
+    role: API_ID_TO_ROLE[raw.role] ?? "customer",
+    is_active: raw.is_active,
+    avatar_url: raw.profile_image_url ?? undefined,
+    profile_image_url: raw.profile_image_url ?? null,
+    language: raw.language ?? null,
+    city: raw.city ?? null,
+    latitude: raw.latitude ?? null,
+    longitude: raw.longitude ?? null,
+    referral_code: raw.referral_code ?? null,
+    referred_by: raw.referred_by ?? null,
+  };
 }
 
 export const authService = {
   register: (payload: RegisterPayload) =>
-    api.post<AuthResponse>(API_ENDPOINTS.AUTH.REGISTER, payload),
+    api.post<ApiResponse<BackendUserResponse>>(API_ENDPOINTS.AUTH.REGISTER, {
+      first_name: payload.first_name,
+      last_name: payload.last_name,
+      email: payload.email,
+      phone: payload.phone,
+      password: payload.password,
+      role: ROLE_TO_API_ID[payload.role],
+      referral_code: payload.referral_code || null,
+    }),
 
   login: (payload: LoginPayload) =>
-    api.post<AuthResponse>(API_ENDPOINTS.AUTH.LOGIN, payload),
+    api.post<ApiResponse<BackendLoginResponse>>(API_ENDPOINTS.AUTH.LOGIN, {
+      email: payload.email ?? null,
+      phone: payload.phone ?? null,
+      password: payload.password,
+      role: ROLE_TO_API_ID[payload.role],
+    }),
 
-  logout: (refreshToken?: string | null) =>
-    api.post(API_ENDPOINTS.AUTH.LOGOUT, refreshToken ? { refresh: refreshToken } : {}),
-
-  refreshToken: (refresh: string) =>
-    api.post<AuthResponse>(API_ENDPOINTS.AUTH.REFRESH, { refresh }),
+  me: () => api.get<ApiResponse<BackendUserResponse>>(API_ENDPOINTS.AUTH.ME),
 
   forgotPassword: (email: string) =>
     api.post<{ message?: string }>(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, { email }),
 
   resetPassword: (payload: { token: string; password: string; confirm_password?: string }) =>
     api.post<{ message?: string }>(API_ENDPOINTS.AUTH.RESET_PASSWORD, payload),
-
-  me: () => api.get<User>(API_ENDPOINTS.AUTH.ME),
 
   verifyEmail: (payload: { token: string; email?: string }) =>
     api.post<{ message?: string }>(API_ENDPOINTS.AUTH.VERIFY_EMAIL, payload),

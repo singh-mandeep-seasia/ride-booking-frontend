@@ -8,7 +8,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { useDrivers } from "@/hooks/useDrivers";
 import type { DriverProfile } from "@/types";
 
-export function ManagerDriversPage() {
+export function AdminDriversPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -88,7 +88,7 @@ export function ManagerDriversPage() {
           data={drivers}
           keyExtractor={(r) => r.id}
           loading={loading}
-          onRowClick={(driver) => navigate(`/manager/drivers/${driver.id}`)}
+          onRowClick={(driver) => navigate(`/admin/drivers/${driver.id}`)}
           emptyTitle="No drivers found"
           emptyDescription="No drivers match your current search or filter."
         />

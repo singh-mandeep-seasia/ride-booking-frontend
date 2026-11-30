@@ -15,7 +15,7 @@ interface AuthLayoutProps {
 const PORTAL_LINKS = [
   { to: "/customer/login", label: "Passenger" },
   { to: "/rider/login", label: "Driver" },
-  { to: "/manager/login", label: "Manager" },
+  { to: "/admin/login", label: "Admin" },
 ];
 
 export function AuthLayout({

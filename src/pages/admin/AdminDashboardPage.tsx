@@ -22,7 +22,7 @@ import type { AdminDashboardStats } from "@/types";
 import { handleAppError } from "@/utils/errorHandler";
 import { formatCurrency, formatDate } from "@/utils/formatters";
 
-export function ManagerDashboardPage() {
+export function AdminDashboardPage() {
   const [stats, setStats] = useState<AdminDashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +68,7 @@ export function ManagerDashboardPage() {
           </p>
         </div>
         <Button variant="outline" asChild>
-          <Link to="/manager/drivers">
+          <Link to="/admin/drivers">
             Pending Verifications ({stats?.pending_driver_verifications ?? 0})
           </Link>
         </Button>
@@ -151,7 +151,7 @@ export function ManagerDashboardPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Recent Bookings</CardTitle>
-          <Link to="/manager/bookings" className="text-sm font-medium text-neutral-600 hover:text-neutral-950">
+          <Link to="/admin/bookings" className="text-sm font-medium text-neutral-600 hover:text-neutral-950">
             View all
           </Link>
         </CardHeader>

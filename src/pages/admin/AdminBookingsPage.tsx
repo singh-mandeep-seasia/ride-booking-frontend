@@ -10,7 +10,7 @@ import type { Booking } from "@/types";
 import { handleAppError } from "@/utils/errorHandler";
 import { formatCurrency, formatDate } from "@/utils/formatters";
 
-export function ManagerBookingsPage() {
+export function AdminBookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");

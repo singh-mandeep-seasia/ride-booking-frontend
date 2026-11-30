@@ -2,12 +2,12 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { ToastContainer } from "@/components/common/ToastContainer";
 import { CustomerLayout } from "@/layouts/CustomerLayout";
-import { ManagerLayout } from "@/layouts/ManagerLayout";
+import { AdminLayout } from "@/layouts/AdminLayout";
 import { RiderLayout } from "@/layouts/RiderLayout";
+import { AdminLoginPage } from "@/pages/auth/AdminLoginPage";
 import { CustomerLoginPage } from "@/pages/auth/CustomerLoginPage";
 import { CustomerSignupPage } from "@/pages/auth/CustomerSignupPage";
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
-import { ManagerLoginPage } from "@/pages/auth/ManagerLoginPage";
 import { NotFoundPage } from "@/pages/auth/NotFoundPage";
 import { RiderLoginPage } from "@/pages/auth/RiderLoginPage";
 import { RiderSignupPage } from "@/pages/auth/RiderSignupPage";
@@ -20,18 +20,18 @@ import { CustomerSupportPage } from "@/pages/customer/CustomerSupportPage";
 import { LandingPage } from "@/pages/customer/LandingPage";
 import { MyRidesPage } from "@/pages/customer/MyRidesPage";
 import { RideDetailPage } from "@/pages/customer/RideDetailPage";
-import { ManagerBookingsPage } from "@/pages/manager/ManagerBookingsPage";
-import { ManagerCouponsPage } from "@/pages/manager/ManagerCouponsPage";
-import { ManagerCustomersPage } from "@/pages/manager/ManagerCustomersPage";
-import { ManagerDashboardPage } from "@/pages/manager/ManagerDashboardPage";
-import { ManagerDriverDetailPage } from "@/pages/manager/ManagerDriverDetailPage";
-import { ManagerDriversPage } from "@/pages/manager/ManagerDriversPage";
-import { ManagerPaymentsPage } from "@/pages/manager/ManagerPaymentsPage";
-import { ManagerReportsPage } from "@/pages/manager/ManagerReportsPage";
-import { ManagerReviewsPage } from "@/pages/manager/ManagerReviewsPage";
-import { ManagerSettingsPage } from "@/pages/manager/ManagerSettingsPage";
-import { ManagerSupportPage } from "@/pages/manager/ManagerSupportPage";
-import { ManagerVehiclesPage } from "@/pages/manager/ManagerVehiclesPage";
+import { AdminBookingsPage } from "@/pages/admin/AdminBookingsPage";
+import { AdminCouponsPage } from "@/pages/admin/AdminCouponsPage";
+import { AdminCustomersPage } from "@/pages/admin/AdminCustomersPage";
+import { AdminDashboardPage } from "@/pages/admin/AdminDashboardPage";
+import { AdminDriverDetailPage } from "@/pages/admin/AdminDriverDetailPage";
+import { AdminDriversPage } from "@/pages/admin/AdminDriversPage";
+import { AdminPaymentsPage } from "@/pages/admin/AdminPaymentsPage";
+import { AdminReportsPage } from "@/pages/admin/AdminReportsPage";
+import { AdminReviewsPage } from "@/pages/admin/AdminReviewsPage";
+import { AdminSettingsPage } from "@/pages/admin/AdminSettingsPage";
+import { AdminSupportPage } from "@/pages/admin/AdminSupportPage";
+import { AdminVehiclesPage } from "@/pages/admin/AdminVehiclesPage";
 import { RiderActiveRidePage } from "@/pages/rider/RiderActiveRidePage";
 import { RiderDashboardPage } from "@/pages/rider/RiderDashboardPage";
 import { RiderDocumentsPage } from "@/pages/rider/RiderDocumentsPage";
@@ -61,7 +61,7 @@ export default function App() {
             <Route path="/rider/login" element={<RiderLoginPage />} />
             <Route path="/rider/signup" element={<RiderSignupPage />} />
             <Route path="/rider/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/manager/login" element={<ManagerLoginPage />} />
+            <Route path="/admin/login" element={<AdminLoginPage />} />
           </Route>
 
           {/* Customer Protected Routes */}
@@ -80,10 +80,10 @@ export default function App() {
             </Route>
           </Route>
 
-          {/* Rider / Driver Protected Routes */}
+          {/* Rider Protected Routes */}
           <Route element={<ProtectedRoute loginPath="/rider/login" />}>
             <Route
-              element={<RoleBasedRoute allowedRoles={["rider", "driver"]} fallbackPath="/rider/login" />}
+              element={<RoleBasedRoute allowedRoles={["rider"]} fallbackPath="/rider/login" />}
             >
               <Route element={<RiderLayout />}>
                 <Route path="/rider/dashboard" element={<RiderDashboardPage />} />
@@ -99,24 +99,24 @@ export default function App() {
             </Route>
           </Route>
 
-          {/* Manager / Admin Protected Routes (No public signup) */}
-          <Route element={<ProtectedRoute loginPath="/manager/login" />}>
+          {/* Admin Protected Routes (No public signup) */}
+          <Route element={<ProtectedRoute loginPath="/admin/login" />}>
             <Route
-              element={<RoleBasedRoute allowedRoles={["manager", "admin"]} fallbackPath="/manager/login" />}
+              element={<RoleBasedRoute allowedRoles={["admin"]} fallbackPath="/admin/login" />}
             >
-              <Route element={<ManagerLayout />}>
-                <Route path="/manager/dashboard" element={<ManagerDashboardPage />} />
-                <Route path="/manager/customers" element={<ManagerCustomersPage />} />
-                <Route path="/manager/drivers" element={<ManagerDriversPage />} />
-                <Route path="/manager/drivers/:id" element={<ManagerDriverDetailPage />} />
-                <Route path="/manager/bookings" element={<ManagerBookingsPage />} />
-                <Route path="/manager/vehicles" element={<ManagerVehiclesPage />} />
-                <Route path="/manager/payments" element={<ManagerPaymentsPage />} />
-                <Route path="/manager/reports" element={<ManagerReportsPage />} />
-                <Route path="/manager/coupons" element={<ManagerCouponsPage />} />
-                <Route path="/manager/reviews" element={<ManagerReviewsPage />} />
-                <Route path="/manager/support" element={<ManagerSupportPage />} />
-                <Route path="/manager/settings" element={<ManagerSettingsPage />} />
+              <Route element={<AdminLayout />}>
+                <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+                <Route path="/admin/customers" element={<AdminCustomersPage />} />
+                <Route path="/admin/drivers" element={<AdminDriversPage />} />
+                <Route path="/admin/drivers/:id" element={<AdminDriverDetailPage />} />
+                <Route path="/admin/bookings" element={<AdminBookingsPage />} />
+                <Route path="/admin/vehicles" element={<AdminVehiclesPage />} />
+                <Route path="/admin/payments" element={<AdminPaymentsPage />} />
+                <Route path="/admin/reports" element={<AdminReportsPage />} />
+                <Route path="/admin/coupons" element={<AdminCouponsPage />} />
+                <Route path="/admin/reviews" element={<AdminReviewsPage />} />
+                <Route path="/admin/support" element={<AdminSupportPage />} />
+                <Route path="/admin/settings" element={<AdminSettingsPage />} />
               </Route>
             </Route>
           </Route>

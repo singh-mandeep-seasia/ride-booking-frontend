@@ -7,7 +7,7 @@ import type { SupportTicket } from "@/types";
 import { handleAppError } from "@/utils/errorHandler";
 import { formatDate } from "@/utils/formatters";
 
-export function ManagerSupportPage() {
+export function AdminSupportPage() {
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

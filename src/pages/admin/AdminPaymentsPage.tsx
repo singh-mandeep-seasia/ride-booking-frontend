@@ -10,7 +10,7 @@ import type { PaymentTransaction } from "@/types";
 import { handleAppError } from "@/utils/errorHandler";
 import { formatCurrency, formatDate } from "@/utils/formatters";
 
-export function ManagerPaymentsPage() {
+export function AdminPaymentsPage() {
   const [payments, setPayments] = useState<PaymentTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

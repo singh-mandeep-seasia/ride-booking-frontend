@@ -10,7 +10,7 @@ import { toast } from "@/store/toastStore";
 import type { PlatformSettings } from "@/types";
 import { handleAppError } from "@/utils/errorHandler";
 
-export function ManagerSettingsPage() {
+export function AdminSettingsPage() {
   const [settings, setSettings] = useState<PlatformSettings>({
     base_fare: 40,
     per_km_rate: 12,

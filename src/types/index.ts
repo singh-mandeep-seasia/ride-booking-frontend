@@ -1,4 +1,12 @@
-export type UserRole = "customer" | "rider" | "driver" | "manager" | "admin";
+export type UserRole = "customer" | "rider" | "admin";
+export type ApiUserRole = 1 | 2 | 3;
+
+export interface ApiResponse<T> {
+  success: boolean;
+  status: number;
+  message: string;
+  data: T | null;
+}
 
 export interface User {
   id: string;
@@ -8,7 +16,15 @@ export interface User {
   first_name?: string;
   last_name?: string;
   role: UserRole;
+  is_active?: boolean;
   avatar_url?: string;
+  profile_image_url?: string | null;
+  language?: string | null;
+  city?: string | null;
+  latitude?: string | null;
+  longitude?: string | null;
+  referral_code?: string | null;
+  referred_by?: number | null;
   is_email_verified?: boolean;
   is_phone_verified?: boolean;
   created_at?: string;
@@ -20,17 +36,20 @@ export interface AuthTokens {
 }
 
 export interface LoginPayload {
-  email: string;
+  email?: string | null;
+  phone?: string | null;
   password: string;
-  role?: UserRole;
+  role: UserRole;
 }
 
 export interface RegisterPayload {
-  full_name: string;
+  first_name: string;
+  last_name: string;
   email: string;
   phone: string;
   password: string;
-  confirm_password?: string;
+  role: UserRole;
+  referral_code?: string | null;
 }
 
 export interface SavedAddress {
