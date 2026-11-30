@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { SignOutModal } from "@/components/common/SignOutModal";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/utils/cn";
@@ -27,8 +28,9 @@ const NAV_ITEMS = [
 ];
 
 export function CustomerLayout() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [signOutOpen, setSignOutOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-neutral-50">
@@ -70,7 +72,7 @@ export function CustomerLayout() {
               variant="outline"
               size="sm"
               className="hidden md:inline-flex"
-              onClick={() => void logout("/customer/login")}
+              onClick={() => setSignOutOpen(true)}
             >
               <LogOut className="h-4 w-4" />
               Sign out
@@ -112,7 +114,7 @@ export function CustomerLayout() {
               })}
               <button
                 type="button"
-                onClick={() => void logout("/customer/login")}
+                onClick={() => setSignOutOpen(true)}
                 className="mt-2 flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-600 hover:bg-red-50"
               >
                 <LogOut className="h-4 w-4" />
@@ -126,6 +128,12 @@ export function CustomerLayout() {
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
         <Outlet />
       </main>
+
+      <SignOutModal
+        open={signOutOpen}
+        onOpenChange={setSignOutOpen}
+        redirectTo="/customer/login"
+      />
     </div>
   );
 }

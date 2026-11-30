@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import {
   BarChart3,
@@ -13,26 +14,28 @@ import {
   Tag,
   Users,
 } from "lucide-react";
+import { SignOutModal } from "@/components/common/SignOutModal";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/utils/cn";
 
-const MANAGER_NAV = [
-  { to: "/manager/dashboard", label: "Overview", icon: LayoutDashboard },
-  { to: "/manager/bookings", label: "Bookings", icon: CalendarClock },
-  { to: "/manager/customers", label: "Customers", icon: Users },
-  { to: "/manager/drivers", label: "Drivers", icon: ShieldCheck },
-  { to: "/manager/vehicles", label: "Vehicles", icon: Car },
-  { to: "/manager/payments", label: "Payments", icon: CreditCard },
-  { to: "/manager/reports", label: "Reports", icon: BarChart3 },
-  { to: "/manager/coupons", label: "Coupons", icon: Tag },
-  { to: "/manager/reviews", label: "Reviews", icon: Star },
-  { to: "/manager/support", label: "Support", icon: HelpCircle },
-  { to: "/manager/settings", label: "Settings", icon: Settings },
+const ADMIN_NAV = [
+  { to: "/admin/dashboard", label: "Overview", icon: LayoutDashboard },
+  { to: "/admin/bookings", label: "Bookings", icon: CalendarClock },
+  { to: "/admin/customers", label: "Customers", icon: Users },
+  { to: "/admin/drivers", label: "Drivers", icon: ShieldCheck },
+  { to: "/admin/vehicles", label: "Vehicles", icon: Car },
+  { to: "/admin/payments", label: "Payments", icon: CreditCard },
+  { to: "/admin/reports", label: "Reports", icon: BarChart3 },
+  { to: "/admin/coupons", label: "Coupons", icon: Tag },
+  { to: "/admin/reviews", label: "Reviews", icon: Star },
+  { to: "/admin/support", label: "Support", icon: HelpCircle },
+  { to: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
-export function ManagerLayout() {
-  const { user, logout } = useAuth();
+export function AdminLayout() {
+  const { user } = useAuth();
+  const [signOutOpen, setSignOutOpen] = useState(false);
 
   return (
     <div className="flex min-h-screen bg-neutral-50">
@@ -43,12 +46,12 @@ export function ManagerLayout() {
           </span>
           <div>
             <span className="text-base font-bold tracking-tight text-neutral-950">Rydr</span>
-            <span className="ml-1.5 text-xs font-medium text-neutral-400">Ops</span>
+            <span className="ml-1.5 text-xs font-medium text-neutral-400">Admin</span>
           </div>
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto p-4">
-          {MANAGER_NAV.map((item) => {
+          {ADMIN_NAV.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -73,14 +76,14 @@ export function ManagerLayout() {
         <div className="border-t border-neutral-200 p-4">
           <div className="mb-3 px-2">
             <p className="truncate text-sm font-semibold text-neutral-950">
-              {user?.full_name || "Operations Manager"}
+              {user?.full_name || "Operations Admin"}
             </p>
             <p className="truncate text-xs text-neutral-500">{user?.email}</p>
           </div>
           <Button
             variant="outline"
             className="w-full justify-start"
-            onClick={() => void logout("/manager/login")}
+            onClick={() => setSignOutOpen(true)}
           >
             <LogOut className="h-4 w-4" />
             Sign out
@@ -90,11 +93,11 @@ export function ManagerLayout() {
 
       <div className="flex flex-1 flex-col overflow-x-hidden">
         <header className="flex h-16 items-center justify-between border-b border-neutral-200 bg-white px-4 sm:px-6 lg:hidden">
-          <Link to="/manager/dashboard" className="flex items-center gap-2 font-bold text-neutral-950">
+          <Link to="/admin/dashboard" className="flex items-center gap-2 font-bold text-neutral-950">
             <Car className="h-5 w-5" />
-            Rydr Ops
+            Rydr Admin
           </Link>
-          <Button variant="outline" size="sm" onClick={() => void logout("/manager/login")}>
+          <Button variant="outline" size="sm" onClick={() => setSignOutOpen(true)}>
             Sign out
           </Button>
         </header>
@@ -103,6 +106,11 @@ export function ManagerLayout() {
           <Outlet />
         </main>
       </div>
+      <SignOutModal
+        open={signOutOpen}
+        onOpenChange={setSignOutOpen}
+        redirectTo="/admin/login"
+      />
     </div>
   );
 }

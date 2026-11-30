@@ -13,7 +13,7 @@ import type { Vehicle } from "@/types";
 import { handleAppError } from "@/utils/errorHandler";
 import { formatCurrency } from "@/utils/formatters";
 
-export function ManagerVehiclesPage() {
+export function AdminVehiclesPage() {
   const { vehicles, categories, loading, error, refetch } = useVehicles();
   const [deleteId, setDeleteId] = useState<string | null>(null);
 

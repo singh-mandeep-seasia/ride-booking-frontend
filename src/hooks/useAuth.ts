@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { ROLE_HOME_ROUTES } from "@/constants";
-import { authService } from "@/services/auth.service";
+import { authService, mapBackendUser } from "@/services/auth.service";
 import { useAuthStore } from "@/store/authStore";
 import { toast } from "@/store/toastStore";
 import type { LoginPayload, RegisterPayload, UserRole } from "@/types";
@@ -13,7 +13,6 @@ export function useAuth() {
   const {
     user,
     accessToken,
-    refreshToken,
     isAuthenticated,
     isLoading,
     setAuth,
@@ -27,33 +26,23 @@ export function useAuth() {
       setLoading(true);
       try {
         const res = await authService.login(payload);
-        const access = res.data.access || res.data.access_token || res.data.token;
-        const refresh = res.data.refresh || res.data.refresh_token || null;
+        const body = res.data;
 
-        if (!access) {
-          throw new Error("Authentication token missing in server response.");
+        if (!body.success || !body.data?.access_token) {
+          throw new Error(body.message || "Authentication failed.");
         }
 
-        let authedUser = res.data.user;
-        if (!authedUser) {
-          useAuthStore.getState().setTokens(access, refresh);
-          const meRes = await authService.me();
-          authedUser = meRes.data;
-        }
+        const { access_token, user: rawUser } = body.data;
+        const authedUser = mapBackendUser(rawUser);
 
         if (expectedRole && authedUser.role !== expectedRole) {
-          const isDriverAlias =
-            (expectedRole === "rider" && authedUser.role === "driver") ||
-            (expectedRole === "manager" && authedUser.role === "admin");
-          if (!isDriverAlias) {
-            clearAuth();
-            toast.error("Access denied", `Please use the ${authedUser.role} portal to sign in.`);
-            return false;
-          }
+          clearAuth();
+          toast.error("Access denied", `Please use the ${authedUser.role} portal to sign in.`);
+          return false;
         }
 
-        setAuth({ user: authedUser, accessToken: access, refreshToken: refresh });
-        toast.success("Signed in successfully");
+        setAuth({ user: authedUser, accessToken: access_token, refreshToken: null });
+        toast.success(body.message || "Signed in successfully");
         const target = ROLE_HOME_ROUTES[authedUser.role] || "/customer/dashboard";
         navigate(target, { replace: true });
         return true;
@@ -72,8 +61,14 @@ export function useAuth() {
     async (payload: RegisterPayload, redirectPath = "/customer/login") => {
       setLoading(true);
       try {
-        await authService.register(payload);
-        toast.success("Account created", "Please verify your email or sign in.");
+        const res = await authService.register(payload);
+        const body = res.data;
+
+        if (!body.success) {
+          throw new Error(body.message || "Registration failed.");
+        }
+
+        toast.success("Account created", body.message || "You can now sign in.");
         navigate(redirectPath);
         return true;
       } catch (err) {
@@ -89,25 +84,22 @@ export function useAuth() {
 
   const logout = useCallback(
     async (redirectTo = "/") => {
-      try {
-        await authService.logout(refreshToken);
-      } catch {
-        // Proceed with local logout even if token already expired
-      } finally {
-        clearAuth();
-        toast.info("Signed out");
-        navigate(redirectTo, { replace: true });
-      }
+      clearAuth();
+      toast.info("Signed out");
+      navigate(redirectTo, { replace: true });
     },
-    [clearAuth, navigate, refreshToken]
+    [clearAuth, navigate]
   );
 
   const refreshCurrentUser = useCallback(async () => {
     if (!accessToken) return null;
     try {
       const res = await authService.me();
-      setUser(res.data);
-      return res.data;
+      const rawUser = res.data?.data;
+      if (!rawUser) return null;
+      const mapped = mapBackendUser(rawUser);
+      setUser(mapped);
+      return mapped;
     } catch (err) {
       handleAppError(err, "auth.me");
       return null;

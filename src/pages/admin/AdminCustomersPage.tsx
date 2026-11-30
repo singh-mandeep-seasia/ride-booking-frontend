@@ -10,7 +10,7 @@ import type { User } from "@/types";
 import { handleAppError } from "@/utils/errorHandler";
 import { formatDate } from "@/utils/formatters";
 
-export function ManagerCustomersPage() {
+export function AdminCustomersPage() {
   const [customers, setCustomers] = useState<User[]>([]);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 300);

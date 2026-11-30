@@ -15,7 +15,7 @@ import { toast } from "@/store/toastStore";
 import type { Coupon } from "@/types";
 import { handleAppError } from "@/utils/errorHandler";
 
-export function ManagerCouponsPage() {
+export function AdminCouponsPage() {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

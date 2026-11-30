@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import {
   Bell,
@@ -11,6 +12,7 @@ import {
   User,
   Wallet,
 } from "lucide-react";
+import { SignOutModal } from "@/components/common/SignOutModal";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/utils/cn";
@@ -28,7 +30,8 @@ const RIDER_NAV = [
 ];
 
 export function RiderLayout() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const [signOutOpen, setSignOutOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-neutral-50 pb-20 md:pb-8">
@@ -73,7 +76,7 @@ export function RiderLayout() {
               variant="ghost"
               size="sm"
               className="text-neutral-200 hover:bg-white/10 hover:text-white"
-              onClick={() => void logout("/rider/login")}
+              onClick={() => setSignOutOpen(true)}
             >
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Sign out</span>
@@ -107,6 +110,11 @@ export function RiderLayout() {
           );
         })}
       </nav>
+      <SignOutModal
+        open={signOutOpen}
+        onOpenChange={setSignOutOpen}
+        redirectTo="/rider/login"
+      />
     </div>
   );
 }

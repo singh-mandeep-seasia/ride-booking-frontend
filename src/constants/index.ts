@@ -1,12 +1,12 @@
 export const API_ENDPOINTS = {
   AUTH: {
-    REGISTER: "/api/auth/register/",
-    LOGIN: "/api/auth/login/",
+    REGISTER: "/api/v1/customer/register",
+    LOGIN: "/api/v1/customer/login",
     LOGOUT: "/api/auth/logout/",
     REFRESH: "/api/auth/token/refresh/",
     FORGOT_PASSWORD: "/api/auth/forgot-password/",
     RESET_PASSWORD: "/api/auth/reset-password/",
-    ME: "/api/auth/me/",
+    ME: "/api/v1/customer/profile",
     VERIFY_EMAIL: "/api/auth/verify-email/",
     VERIFY_PHONE: "/api/auth/verify-phone/",
   },
@@ -86,7 +86,17 @@ export const BOOKING_STATUS_LABELS: Record<string, string> = {
 export const ROLE_HOME_ROUTES = {
   customer: "/customer/dashboard",
   rider: "/rider/dashboard",
-  driver: "/rider/dashboard",
-  manager: "/manager/dashboard",
-  admin: "/manager/dashboard",
+  admin: "/admin/dashboard",
 } as const;
+
+export const ROLE_TO_API_ID = {
+  customer: 1,
+  rider: 2,
+  admin: 3,
+} as const;
+
+export const API_ID_TO_ROLE: Record<number, "customer" | "rider" | "admin"> = {
+  1: "customer",
+  2: "rider",
+  3: "admin",
+};

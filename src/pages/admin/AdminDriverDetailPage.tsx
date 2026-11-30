@@ -12,7 +12,7 @@ import { toast } from "@/store/toastStore";
 import type { DriverProfile } from "@/types";
 import { handleAppError } from "@/utils/errorHandler";
 
-export function ManagerDriverDetailPage() {
+export function AdminDriverDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [driver, setDriver] = useState<DriverProfile | null>(null);
@@ -64,7 +64,7 @@ export function ManagerDriverDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Button variant="ghost" onClick={() => navigate("/manager/drivers")}>
+      <Button variant="ghost" onClick={() => navigate("/admin/drivers")}>
         <ArrowLeft className="h-4 w-4" />
         Back to Drivers
       </Button>

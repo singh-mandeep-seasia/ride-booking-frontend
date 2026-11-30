@@ -25,7 +25,7 @@ export function isDemoSession(): boolean {
 }
 
 export function getDemoUser(role: UserRole): User {
-  if (role === "rider" || role === "driver") {
+  if (role === "rider") {
     return {
       id: "demo-driver-1",
       email: "driver@rydr.demo",
@@ -37,13 +37,13 @@ export function getDemoUser(role: UserRole): User {
       created_at: "2026-01-15T09:30:00Z",
     };
   }
-  if (role === "manager" || role === "admin") {
+  if (role === "admin") {
     return {
-      id: "demo-manager-1",
+      id: "demo-admin-1",
       email: "ops@rydr.demo",
       phone: "+91 98100 00001",
       full_name: "Ananya Mehta",
-      role: "manager",
+      role: "admin",
       is_email_verified: true,
       is_phone_verified: true,
       created_at: "2025-11-01T08:00:00Z",

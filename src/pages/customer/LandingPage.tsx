@@ -106,8 +106,8 @@ export function LandingPage() {
               <Link to="/rider/login" className="hover:text-neutral-950">
                 Drive
               </Link>
-              <Link to="/manager/login" className="hover:text-neutral-950">
-                Operations
+              <Link to="/admin/login" className="hover:text-neutral-950">
+                Admin
               </Link>
             </nav>
           </div>
@@ -330,8 +330,8 @@ export function LandingPage() {
             <Link to="/rider/login" className="hover:text-white">
               Driver Portal
             </Link>
-            <Link to="/manager/login" className="hover:text-white">
-              Operations Console
+            <Link to="/admin/login" className="hover:text-white">
+              Admin Console
             </Link>
           </div>
           <p className="text-xs text-neutral-500">

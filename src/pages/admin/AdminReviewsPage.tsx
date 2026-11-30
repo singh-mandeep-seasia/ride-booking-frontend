@@ -7,7 +7,7 @@ import type { Review } from "@/types";
 import { handleAppError } from "@/utils/errorHandler";
 import { formatDate } from "@/utils/formatters";
 
-export function ManagerReviewsPage() {
+export function AdminReviewsPage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
