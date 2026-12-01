@@ -103,11 +103,11 @@ export const ROLE_HOME_ROUTES = {
 export const ROLE_TO_API_ID = {
   customer: 1,
   rider: 2,
-  admin: 3,
+  admin: 0,
 } as const;
 
 export const API_ID_TO_ROLE: Record<number, "customer" | "rider" | "admin"> = {
+  0: "admin",
   1: "customer",
   2: "rider",
-  3: "admin",
 };

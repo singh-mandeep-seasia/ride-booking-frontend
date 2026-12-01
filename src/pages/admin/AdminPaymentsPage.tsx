@@ -54,12 +54,12 @@ export function AdminPaymentsPage() {
     {
       key: "id",
       header: "Transaction",
-      render: (r) => <span className="font-mono text-xs">{r.id.slice(0, 10)}</span>,
+      render: (r) => <span className="font-mono text-xs">{String(r.id).slice(0, 10)}</span>,
     },
     {
       key: "booking",
       header: "Booking",
-      render: (r) => <span className="font-mono text-xs">#{r.booking_id.slice(0, 8)}</span>,
+      render: (r) => <span className="font-mono text-xs">#{String(r.booking_id).slice(0, 8)}</span>,
     },
     {
       key: "amount",
@@ -112,7 +112,7 @@ export function AdminPaymentsPage() {
         open={Boolean(refundTarget)}
         onOpenChange={(o) => !o && setRefundTarget(null)}
         title="Initiate refund?"
-        description={`Refund ${formatCurrency(refundTarget?.amount)} for booking #${refundTarget?.booking_id.slice(0, 8)}?`}
+        description={`Refund ${formatCurrency(refundTarget?.amount)} for booking #${String(refundTarget?.booking_id ?? "").slice(0, 8)}?`}
         confirmLabel="Initiate Refund"
         destructive
         loading={refunding}

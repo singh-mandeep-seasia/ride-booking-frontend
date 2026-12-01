@@ -28,7 +28,7 @@ export function AdminDriverDetailPage() {
     try {
       const res = await driverService.getAdminDrivers();
       const list = Array.isArray(res.data) ? res.data : res.data?.results ?? [];
-      const found = list.find((d) => d.id === id) ?? null;
+      const found = list.find((d) => String(d.id) === String(id)) ?? null;
       setDriver(found);
       if (!found) setError("Driver record not found.");
     } catch (err) {
@@ -108,7 +108,7 @@ export function AdminDriverDetailPage() {
                   >
                     <div>
                       <p className="text-sm font-semibold capitalize">
-                        {doc.document_type.replace(/_/g, " ")}
+                        {String(doc.document_type ?? "").replace(/_/g, " ")}
                       </p>
                       {doc.file_url && (
                         <a

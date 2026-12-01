@@ -52,13 +52,15 @@ export function AdminVehiclesPage() {
     {
       key: "status",
       header: "Status",
-      render: (v) => <StatusBadge status={v.verification_status || "pending"} />,
+      render: (v) => (
+        <StatusBadge status={v.verification_status || (v.is_active ? "approved" : "pending")} />
+      ),
     },
     {
       key: "actions",
       header: "",
       render: (v) => (
-        <Button variant="ghost" size="icon" onClick={() => setDeleteId(v.id)}>
+        <Button variant="ghost" size="icon" onClick={() => setDeleteId(String(v.id))}>
           <Trash2 className="h-4 w-4 text-red-500" />
         </Button>
       ),

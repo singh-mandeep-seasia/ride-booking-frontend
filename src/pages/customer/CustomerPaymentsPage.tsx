@@ -34,12 +34,12 @@ export function CustomerPaymentsPage() {
     {
       key: "id",
       header: "Transaction ID",
-      render: (row) => <span className="font-mono text-xs">{row.id.slice(0, 10)}</span>,
+      render: (row) => <span className="font-mono text-xs">{String(row.id).slice(0, 10)}</span>,
     },
     {
       key: "booking",
       header: "Booking",
-      render: (row) => <span className="font-mono text-xs">#{row.booking_id.slice(0, 8)}</span>,
+      render: (row) => <span className="font-mono text-xs">#{String(row.booking_id).slice(0, 8)}</span>,
     },
     {
       key: "amount",

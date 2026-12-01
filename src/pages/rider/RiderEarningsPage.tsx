@@ -36,7 +36,7 @@ export function RiderEarningsPage() {
     {
       key: "booking",
       header: "Trip ID",
-      render: (row) => <span className="font-mono text-xs">#{row.booking_id.slice(0, 8)}</span>,
+      render: (row) => <span className="font-mono text-xs">#{String(row.booking_id).slice(0, 8)}</span>,
     },
     {
       key: "route",

@@ -34,7 +34,7 @@ export function RiderHistoryPage() {
     {
       key: "id",
       header: "Trip ID",
-      render: (row) => <span className="font-mono text-xs">#{row.id.slice(0, 8)}</span>,
+      render: (row) => <span className="font-mono text-xs">#{String(row.id).slice(0, 8)}</span>,
     },
     {
       key: "route",

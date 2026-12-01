@@ -51,7 +51,7 @@ export function AdminBookingsPage() {
     {
       key: "id",
       header: "Booking ID",
-      render: (r) => <span className="font-mono text-xs">#{r.id.slice(0, 8)}</span>,
+      render: (r) => <span className="font-mono text-xs">#{String(r.id).slice(0, 8)}</span>,
     },
     {
       key: "route",

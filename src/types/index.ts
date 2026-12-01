@@ -1,5 +1,5 @@
 export type UserRole = "customer" | "rider" | "admin";
-export type ApiUserRole = 1 | 2 | 3;
+export type ApiUserRole = 0 | 1 | 2;
 
 export interface ApiResponse<T> {
   success: boolean;

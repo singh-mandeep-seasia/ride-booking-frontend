@@ -33,7 +33,7 @@ export function AdminReviewsPage() {
     {
       key: "booking",
       header: "Booking",
-      render: (r) => <span className="font-mono text-xs">#{r.booking_id.slice(0, 8)}</span>,
+      render: (r) => <span className="font-mono text-xs">#{String(r.booking_id).slice(0, 8)}</span>,
     },
     {
       key: "rating",
