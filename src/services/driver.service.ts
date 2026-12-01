@@ -1,6 +1,7 @@
 import api from "./api";
 import { API_ENDPOINTS } from "@/constants";
 import type {
+  ApiResponse,
   Booking,
   DriverDocument,
   DriverEarnings,
@@ -9,24 +10,55 @@ import type {
 } from "@/types";
 
 export interface DriverRegisterPayload {
-  full_name: string;
+  full_name?: string;
+  first_name?: string;
+  last_name?: string;
   email: string;
   phone: string;
   password: string;
   license_number?: string;
+  referral_code?: string;
+}
+
+function unwrapData<T>(payload: ApiResponse<T> | T): T {
+  if (payload && typeof payload === "object" && "data" in payload && "success" in payload) {
+    return (payload as ApiResponse<T>).data as T;
+  }
+  return payload as T;
 }
 
 export const driverService = {
-  register: (payload: DriverRegisterPayload) =>
-    api.post(API_ENDPOINTS.DRIVERS.REGISTER, payload),
-
-  uploadDocument: (documentType: string, file: File) => {
-    const formData = new FormData();
-    formData.append("document_type", documentType);
-    formData.append("file", file);
-    return api.post<DriverDocument>(API_ENDPOINTS.DRIVERS.DOCUMENTS, formData, {
-      headers: { "Content-Type": "multipart/form-data" },
+  register: (payload: DriverRegisterPayload) => {
+    const parts = payload.full_name?.trim().split(/\s+/) ?? [];
+    return api.post(API_ENDPOINTS.DRIVERS.REGISTER, {
+      first_name: payload.first_name ?? (parts[0] || "Driver"),
+      last_name: payload.last_name ?? (parts.slice(1).join(" ") || "Partner"),
+      email: payload.email,
+      phone: payload.phone,
+      password: payload.password,
+      referral_code: payload.referral_code || null,
     });
+  },
+
+  uploadDocument: async (documentType: string | number, file: File) => {
+    const formData = new FormData();
+    formData.append("document_type", String(documentType));
+    formData.append("file", file);
+    const res = await api.post<ApiResponse<DriverDocument> | DriverDocument>(
+      API_ENDPOINTS.DRIVERS.DOCUMENTS,
+      formData,
+      { headers: { "Content-Type": "multipart/form-data" } }
+    );
+    return { ...res, data: unwrapData(res.data) };
+  },
+
+  getDocuments: async (params?: { document_type?: number; verification_status?: number }) => {
+    const res = await api.get<ApiResponse<DriverDocument[]> | DriverDocument[]>(
+      API_ENDPOINTS.DRIVERS.DOCUMENTS,
+      { params }
+    );
+    const data = unwrapData(res.data);
+    return { ...res, data: Array.isArray(data) ? data : [] };
   },
 
   getProfile: () => api.get<DriverProfile>(API_ENDPOINTS.DRIVERS.PROFILE),
@@ -61,12 +93,33 @@ export const driverService = {
       }
     ),
 
-  getAdminDrivers: (params?: { search?: string; status?: string; page?: number }) =>
-    api.get<DriverProfile[] | { results: DriverProfile[]; count: number }>(
+  getAdminDrivers: async (params?: { search?: string; status?: string; page?: number; limit?: number }) => {
+    type AdminDriversPayload =
+      | { items: DriverProfile[]; total: number }
+      | DriverProfile[]
+      | { results: DriverProfile[]; count: number };
+    const res = await api.get<ApiResponse<AdminDriversPayload> | AdminDriversPayload>(
       API_ENDPOINTS.DRIVERS.ADMIN_LIST,
       { params }
-    ),
+    );
+    const inner = unwrapData<AdminDriversPayload>(res.data);
+    if (inner && typeof inner === "object" && "items" in inner) {
+      return {
+        ...res,
+        data: { results: inner.items, count: inner.total },
+      };
+    }
+    return { ...res, data: inner as DriverProfile[] | { results: DriverProfile[]; count: number } };
+  },
 
-  verifyDriver: (id: string, payload: { status: "approved" | "rejected"; reason?: string }) =>
-    api.patch<DriverProfile>(API_ENDPOINTS.DRIVERS.ADMIN_VERIFY(id), payload),
+  verifyDriver: async (id: string, payload: { status: "approved" | "rejected"; reason?: string }) => {
+    const res = await api.patch<ApiResponse<DriverProfile> | DriverProfile>(
+      API_ENDPOINTS.DRIVERS.ADMIN_VERIFY(id),
+      {
+        status: payload.status,
+        reason: payload.reason ?? null,
+      }
+    );
+    return { ...res, data: unwrapData(res.data) };
+  },
 };

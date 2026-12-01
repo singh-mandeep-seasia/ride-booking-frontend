@@ -70,14 +70,20 @@ export function BookRidePage() {
     vehicleService
       .getCategories()
       .then((res) => {
-        if (Array.isArray(res.data)) {
+        if (Array.isArray(res.data) && res.data.length > 0) {
           setCategories(res.data);
+          if (!useBookingStore.getState().selectedCategory) {
+            setSelectedCategory(res.data[0]);
+          }
         }
       })
       .catch((err) => handleAppError(err, "BookRide.categories"));
-  }, []);
+  }, [setSelectedCategory]);
 
-  const handleCalculateRouteAndFare = async (appliedCoupon?: string) => {
+  const handleCalculateRouteAndFare = async (
+    appliedCoupon?: string,
+    categoryOverride?: VehicleCategory,
+  ) => {
     if (!pickup || !dropoff) {
       toast.warning(
         "Select locations",
@@ -85,6 +91,8 @@ export function BookRidePage() {
       );
       return;
     }
+
+    const activeCategory = categoryOverride ?? selectedCategory ?? categories[0];
 
     setCalculating(true);
     try {
@@ -100,21 +108,54 @@ export function BookRidePage() {
           pickup_longitude: pickup.longitude,
           dropoff_latitude: dropoff.latitude,
           dropoff_longitude: dropoff.longitude,
-          vehicle_category_id: selectedCategory?.id,
+          vehicle_category_id: activeCategory?.id,
           coupon_code: (appliedCoupon ?? couponCode) || undefined,
         }),
       ]);
 
       setRoute(routeRes.data);
       setEstimate(estimateRes.data);
+
       if (
         estimateRes.data.categories &&
         estimateRes.data.categories.length > 0
       ) {
         setCategories(estimateRes.data.categories);
-        if (!selectedCategory) {
+        if (!activeCategory) {
           setSelectedCategory(estimateRes.data.categories[0]);
         }
+      } else if (estimateRes.data.vehicle_category) {
+        const estCat = estimateRes.data.vehicle_category;
+        const estId = String(estCat.id);
+        const estFare =
+          estimateRes.data.final_fare ?? estimateRes.data.estimated_fare;
+
+        setCategories((prev) => {
+          if (prev.length === 0) {
+            const fallback: VehicleCategory = {
+              ...estCat,
+              id: estId,
+              base_fare: estimateRes.data.base_fare,
+              estimated_fare: estFare,
+            };
+            setSelectedCategory(fallback);
+            return [fallback];
+          }
+          const updated = prev.map((c) =>
+            String(c.id) === estId
+              ? {
+                  ...c,
+                  base_fare: estimateRes.data.base_fare ?? c.base_fare,
+                  estimated_fare: estFare ?? c.estimated_fare,
+                }
+              : c,
+          );
+          const match = updated.find((c) => String(c.id) === estId) ?? updated[0];
+          if (match) {
+            setSelectedCategory(match);
+          }
+          return updated;
+        });
       }
     } catch (err) {
       const normalized = handleAppError(err, "BookRide.estimate");
@@ -246,7 +287,12 @@ export function BookRidePage() {
                   <button
                     key={cat.id}
                     type="button"
-                    onClick={() => setSelectedCategory(cat)}
+                    onClick={() => {
+                      setSelectedCategory(cat);
+                      if (pickup && dropoff && estimate) {
+                        void handleCalculateRouteAndFare(undefined, cat);
+                      }
+                    }}
                     className={cn(
                       "flex w-full items-center justify-between rounded-xl border p-3.5 text-left transition-all",
                       isSelected

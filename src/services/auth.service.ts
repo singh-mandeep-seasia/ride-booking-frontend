@@ -48,8 +48,18 @@ export function mapBackendUser(raw: BackendUserResponse): User {
 }
 
 export const authService = {
-  register: (payload: RegisterPayload) =>
-    api.post<ApiResponse<BackendUserResponse>>(API_ENDPOINTS.AUTH.REGISTER, {
+  register: (payload: RegisterPayload) => {
+    if (payload.role === "rider") {
+      return api.post<ApiResponse<BackendLoginResponse>>(API_ENDPOINTS.DRIVERS.REGISTER, {
+        first_name: payload.first_name,
+        last_name: payload.last_name,
+        email: payload.email,
+        phone: payload.phone,
+        password: payload.password,
+        referral_code: payload.referral_code || null,
+      });
+    }
+    return api.post<ApiResponse<BackendUserResponse>>(API_ENDPOINTS.AUTH.REGISTER, {
       first_name: payload.first_name,
       last_name: payload.last_name,
       email: payload.email,
@@ -57,27 +67,42 @@ export const authService = {
       password: payload.password,
       role: ROLE_TO_API_ID[payload.role],
       referral_code: payload.referral_code || null,
-    }),
+    });
+  },
 
-  login: (payload: LoginPayload) =>
-    api.post<ApiResponse<BackendLoginResponse>>(API_ENDPOINTS.AUTH.LOGIN, {
+  login: (payload: LoginPayload) => {
+    if (payload.role === "rider") {
+      return api.post<ApiResponse<BackendLoginResponse>>(API_ENDPOINTS.DRIVERS.LOGIN, {
+        email: payload.email ?? null,
+        phone: payload.phone ?? null,
+        password: payload.password,
+      });
+    }
+    return api.post<ApiResponse<BackendLoginResponse>>(API_ENDPOINTS.AUTH.LOGIN, {
       email: payload.email ?? null,
       phone: payload.phone ?? null,
       password: payload.password,
       role: ROLE_TO_API_ID[payload.role],
-    }),
+    });
+  },
 
   me: () => api.get<ApiResponse<BackendUserResponse>>(API_ENDPOINTS.AUTH.ME),
 
   forgotPassword: (email: string) =>
-    api.post<{ message?: string }>(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, { email }),
+    api.post<ApiResponse<string>>(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, { email, role: 1 }),
 
   resetPassword: (payload: { token: string; password: string; confirm_password?: string }) =>
-    api.post<{ message?: string }>(API_ENDPOINTS.AUTH.RESET_PASSWORD, payload),
+    api.post<ApiResponse<null>>(API_ENDPOINTS.AUTH.RESET_PASSWORD, {
+      reset_token: payload.token,
+      new_password: payload.password,
+    }),
 
   verifyEmail: (payload: { token: string; email?: string }) =>
     api.post<{ message?: string }>(API_ENDPOINTS.AUTH.VERIFY_EMAIL, payload),
 
   verifyPhone: (payload: { phone: string; otp: string }) =>
-    api.post<{ message?: string }>(API_ENDPOINTS.AUTH.VERIFY_PHONE, payload),
+    api.post<ApiResponse<unknown>>(API_ENDPOINTS.AUTH.VERIFY_PHONE, {
+      identifier: payload.phone,
+      otp: payload.otp,
+    }),
 };
