@@ -53,27 +53,53 @@ export interface RegisterPayload {
 }
 
 export interface SavedAddress {
-  id: string;
+  id: string | number;
+  user_id?: number;
   label: string;
   address: string;
   latitude: number;
   longitude: number;
+  created_at?: string;
 }
 
 export interface LocationSuggestion {
   id?: string;
-  place_id?: string;
+  place_id?: string | null;
   label: string;
+  name?: string;
   address: string;
+  formatted_address?: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface GeocodeResponse {
+  address: string;
+  latitude: number;
+  longitude: number;
+  place_id?: string | null;
+}
+
+export interface ReverseGeocodeResponse {
+  formatted_address: string;
+  city: string;
+  state: string;
+  country: string;
+  postal_code?: string | null;
   latitude: number;
   longitude: number;
 }
 
 export interface RouteInfo {
+  route_id?: string;
+  summary?: string;
   distance_km: number;
   duration_minutes: number;
+  distance_meters?: number;
+  duration_seconds?: number;
   polyline?: [number, number][];
   geometry?: [number, number][];
+  provider?: string;
 }
 
 export interface VehicleCategory {
@@ -113,14 +139,22 @@ export type BookingStatus =
   | "cancelled";
 
 export interface DriverSummary {
-  id: string;
-  full_name: string;
+  id: string | number;
+  full_name?: string;
+  name?: string;
   phone?: string;
   rating?: number;
   avatar_url?: string;
   vehicle?: Vehicle;
+  vehicle_model?: string | null;
+  vehicle_plate?: string | null;
   current_latitude?: number;
   current_longitude?: number;
+  latitude?: number;
+  longitude?: number;
+  distance_km?: number;
+  is_online?: boolean;
+  last_updated?: string | null;
 }
 
 export interface Booking {
@@ -154,10 +188,40 @@ export interface Booking {
 export interface FareEstimateResponse {
   distance_km: number;
   duration_minutes: number;
+  distance_meters?: number;
+  duration_seconds?: number;
+  base_fare?: number;
+  distance_fare?: number;
+  time_fare?: number;
+  additional_charges?: number;
+  discount?: number;
+  final_fare?: number;
+  currency?: string;
+  vehicle_category?: VehicleCategory;
+  coupon_applied?: string | null;
   categories?: VehicleCategory[];
   estimated_fare?: number;
   discount_amount?: number;
-  final_fare?: number;
+}
+
+export interface BookingTrackDriver {
+  id: string | number;
+  name?: string | null;
+  phone?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  last_updated?: string | null;
+  rating?: number | null;
+  vehicle_model?: string | null;
+  vehicle_plate?: string | null;
+}
+
+export interface BookingTrackResponse {
+  booking: Booking & { route_polyline?: [number, number][] | null };
+  driver?: BookingTrackDriver | null;
+  eta_minutes?: number | null;
+  driver_latitude?: number;
+  driver_longitude?: number;
 }
 
 export interface DriverDocument {

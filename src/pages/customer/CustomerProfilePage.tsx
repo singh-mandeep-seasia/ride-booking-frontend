@@ -91,7 +91,7 @@ export function CustomerProfilePage() {
     }
   };
 
-  const handleDeleteAddress = async (id: string) => {
+  const handleDeleteAddress = async (id: string | number) => {
     try {
       await userService.deleteAddress(id);
       toast.info("Address removed");

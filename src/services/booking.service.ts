@@ -1,14 +1,19 @@
 import api from "./api";
 import { API_ENDPOINTS } from "@/constants";
-import type { Booking, BookingStatus, FareEstimateResponse } from "@/types";
+import type {
+  Booking,
+  BookingStatus,
+  BookingTrackResponse,
+  FareEstimateResponse,
+} from "@/types";
 
 export interface EstimatePayload {
   pickup_latitude: number;
   pickup_longitude: number;
   dropoff_latitude: number;
   dropoff_longitude: number;
-  vehicle_category_id?: string;
-  coupon_code?: string;
+  vehicle_category_id?: number | string;
+  coupon_code?: string | null;
 }
 
 export interface CreateBookingPayload {
@@ -18,8 +23,14 @@ export interface CreateBookingPayload {
   dropoff_address: string;
   dropoff_latitude: number;
   dropoff_longitude: number;
-  vehicle_category_id: string;
-  coupon_code?: string;
+  vehicle_category_id?: number | string;
+  coupon_code?: string | null;
+}
+
+function normalizeCategoryId(id?: number | string): number | string | undefined {
+  if (id === undefined || id === null || id === "") return undefined;
+  const num = Number(id);
+  return Number.isInteger(num) && num >= 1 ? num : id;
 }
 
 export interface BookingQueryParams {
@@ -31,10 +42,16 @@ export interface BookingQueryParams {
 
 export const bookingService = {
   estimate: (payload: EstimatePayload) =>
-    api.post<FareEstimateResponse>(API_ENDPOINTS.BOOKINGS.ESTIMATE, payload),
+    api.post<FareEstimateResponse>(API_ENDPOINTS.BOOKINGS.ESTIMATE, {
+      ...payload,
+      vehicle_category_id: normalizeCategoryId(payload.vehicle_category_id) ?? 1,
+    }),
 
   create: (payload: CreateBookingPayload) =>
-    api.post<Booking>(API_ENDPOINTS.BOOKINGS.LIST, payload),
+    api.post<Booking>(API_ENDPOINTS.BOOKINGS.LIST, {
+      ...payload,
+      vehicle_category_id: normalizeCategoryId(payload.vehicle_category_id) ?? 1,
+    }),
 
   getAll: (params?: BookingQueryParams) =>
     api.get<Booking[] | { results: Booking[]; count: number }>(
@@ -42,24 +59,19 @@ export const bookingService = {
       { params }
     ),
 
-  getById: (id: string) => api.get<Booking>(API_ENDPOINTS.BOOKINGS.DETAIL(id)),
+  getById: (id: string | number) => api.get<Booking>(API_ENDPOINTS.BOOKINGS.DETAIL(id)),
 
-  cancel: (id: string, reason?: string) =>
+  cancel: (id: string | number, reason?: string) =>
     api.post<Booking>(API_ENDPOINTS.BOOKINGS.CANCEL(id), reason ? { reason } : {}),
 
-  accept: (id: string) => api.post<Booking>(API_ENDPOINTS.BOOKINGS.ACCEPT(id)),
+  accept: (id: string | number) => api.post<Booking>(API_ENDPOINTS.BOOKINGS.ACCEPT(id)),
 
-  reject: (id: string, reason?: string) =>
+  reject: (id: string | number, reason?: string) =>
     api.post<Booking>(API_ENDPOINTS.BOOKINGS.REJECT(id), reason ? { reason } : {}),
 
-  updateStatus: (id: string, status: BookingStatus, otp?: string) =>
+  updateStatus: (id: string | number, status: BookingStatus, otp?: string) =>
     api.patch<Booking>(API_ENDPOINTS.BOOKINGS.STATUS(id), { status, otp }),
 
-  track: (id: string) =>
-    api.get<{
-      booking: Booking;
-      driver_latitude?: number;
-      driver_longitude?: number;
-      eta_minutes?: number;
-    }>(API_ENDPOINTS.BOOKINGS.TRACK(id)),
+  track: (id: string | number) =>
+    api.get<BookingTrackResponse>(API_ENDPOINTS.BOOKINGS.TRACK(id)),
 };

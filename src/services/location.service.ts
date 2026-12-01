@@ -1,21 +1,39 @@
 import api from "./api";
 import { API_ENDPOINTS } from "@/constants";
-import type { LocationSuggestion, RouteInfo } from "@/types";
+import type {
+  GeocodeResponse,
+  LocationSuggestion,
+  ReverseGeocodeResponse,
+  RouteInfo,
+} from "@/types";
+
+export interface AutocompleteApiResponse {
+  results: Array<{
+    place_id: string;
+    name: string;
+    formatted_address: string;
+    latitude: number;
+    longitude: number;
+  }>;
+}
 
 export const locationService = {
-  autocomplete: (query: string, signal?: AbortSignal) =>
-    api.get<LocationSuggestion[]>(API_ENDPOINTS.LOCATIONS.AUTOCOMPLETE, {
-      params: { q: query },
-      signal,
-    }),
+  autocomplete: (query: string, signal?: AbortSignal, limit = 5) =>
+    api.get<LocationSuggestion[] | AutocompleteApiResponse>(
+      API_ENDPOINTS.LOCATIONS.AUTOCOMPLETE,
+      {
+        params: { q: query, limit },
+        signal,
+      }
+    ),
 
   geocode: (address: string) =>
-    api.get<LocationSuggestion>(API_ENDPOINTS.LOCATIONS.GEOCODE, {
+    api.get<GeocodeResponse>(API_ENDPOINTS.LOCATIONS.GEOCODE, {
       params: { address },
     }),
 
   reverseGeocode: (latitude: number, longitude: number) =>
-    api.get<LocationSuggestion>(API_ENDPOINTS.LOCATIONS.REVERSE_GEOCODE, {
+    api.get<ReverseGeocodeResponse>(API_ENDPOINTS.LOCATIONS.REVERSE_GEOCODE, {
       params: { latitude, longitude },
     }),
 

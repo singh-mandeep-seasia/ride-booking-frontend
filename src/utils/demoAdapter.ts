@@ -404,7 +404,7 @@ export async function handleDemoRequest(
 
   // Users & Profile
   if (url.includes("/api/users/profile/")) return ok(config, currentUser);
-  if (url.includes("/api/users/addresses/")) {
+  if (url.includes("/api/v1/users/addresses/") || url.includes("/api/users/addresses/")) {
     if (method === "post") {
       const created: SavedAddress = {
         id: `addr-${Date.now()}`,
@@ -421,14 +421,14 @@ export async function handleDemoRequest(
   }
 
   // Locations & Routes
-  if (url.includes("/api/locations/autocomplete/")) {
+  if (url.includes("/api/v1/locations/autocomplete/") || url.includes("/api/locations/autocomplete/")) {
     const q = String(config.params?.q || "").toLowerCase();
     const matches = DEMO_LOCATIONS.filter(
       (l) => l.label.toLowerCase().includes(q) || l.address.toLowerCase().includes(q)
     );
     return ok(config, matches.length > 0 ? matches : DEMO_LOCATIONS);
   }
-  if (url.includes("/api/routes/calculate/")) {
+  if (url.includes("/api/v1/routes/calculate/") || url.includes("/api/routes/calculate/")) {
     return ok(config, {
       distance_km: 14.8,
       duration_minutes: 31,
@@ -461,7 +461,7 @@ export async function handleDemoRequest(
   }
 
   // Bookings
-  if (url.includes("/api/bookings/estimate/")) {
+  if (url.includes("/api/v1/bookings/estimate/") || url.includes("/api/bookings/estimate/")) {
     return ok(config, {
       distance_km: 14.8,
       duration_minutes: 31,
@@ -469,7 +469,7 @@ export async function handleDemoRequest(
       discount_amount: body.coupon_code ? 45 : 0,
     });
   }
-  if (url.match(/\/api\/bookings\/[^/]+\/track\//)) {
+  if (url.match(/\/api\/(v1\/)?bookings\/[^/]+\/track\//)) {
     const b = demoBookings[0];
     return ok(config, {
       booking: b,
@@ -478,7 +478,7 @@ export async function handleDemoRequest(
       eta_minutes: 12,
     });
   }
-  if (url.match(/\/api\/bookings\/[^/]+\/(accept|reject|cancel|status)\//)) {
+  if (url.match(/\/api\/(v1\/)?bookings\/[^/]+\/(accept|reject|cancel|status)\//)) {
     const id = url.split("/")[3];
     const found = demoBookings.find((b) => b.id === id) || demoBookings[0];
     if (url.includes("/accept/")) found.status = "accepted";
@@ -486,11 +486,11 @@ export async function handleDemoRequest(
     if (url.includes("/status/") && body.status) found.status = body.status as Booking["status"];
     return ok(config, found);
   }
-  if (url.match(/\/api\/bookings\/[^/]+\//)) {
+  if (url.match(/\/api\/(v1\/)?bookings\/[^/]+\//)) {
     const id = url.split("/")[3];
     return ok(config, demoBookings.find((b) => b.id === id) || demoBookings[0]);
   }
-  if (url.includes("/api/bookings/")) {
+  if (url.includes("/api/v1/bookings/") || url.includes("/api/bookings/")) {
     if (method === "post") {
       const created: Booking = {
         id: `bk-${Date.now().toString().slice(-4)}`,

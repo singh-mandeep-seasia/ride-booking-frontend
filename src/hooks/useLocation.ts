@@ -20,7 +20,25 @@ export function useLocationSearch(query: string) {
     locationService
       .autocomplete(debouncedQuery, controller.signal)
       .then((res) => {
-        setSuggestions(Array.isArray(res.data) ? res.data : []);
+        const raw = res.data;
+        if (Array.isArray(raw)) {
+          setSuggestions(raw);
+        } else if (raw && Array.isArray(raw.results)) {
+          setSuggestions(
+            raw.results.map((item) => ({
+              id: item.place_id,
+              place_id: item.place_id,
+              label: item.name,
+              name: item.name,
+              address: item.formatted_address,
+              formatted_address: item.formatted_address,
+              latitude: item.latitude,
+              longitude: item.longitude,
+            }))
+          );
+        } else {
+          setSuggestions([]);
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted) {

@@ -56,7 +56,7 @@ export function RideDetailPage() {
   }, [loadBooking]);
 
   const bookingStatus = booking?.status;
-  // Poll GET /api/bookings/{id}/track/ while ride is active
+  // Poll GET /api/v1/bookings/{id}/track/ while ride is active
   useEffect(() => {
     if (!id || !bookingStatus || !ACTIVE_STATUSES.includes(bookingStatus)) return;
 
@@ -64,11 +64,30 @@ export function RideDetailPage() {
       bookingService
         .track(id)
         .then((res) => {
-          if (res.data.booking) setBooking(res.data.booking);
-          if (res.data.driver_latitude && res.data.driver_longitude) {
+          if (res.data.booking) {
+            setBooking((prev) => ({
+              ...(prev ?? ({} as Booking)),
+              ...res.data.booking,
+              driver: res.data.driver
+                ? {
+                    id: res.data.driver.id,
+                    full_name: res.data.driver.name ?? prev?.driver?.full_name ?? "Driver",
+                    phone: res.data.driver.phone ?? prev?.driver?.phone,
+                    rating: res.data.driver.rating ?? prev?.driver?.rating,
+                    current_latitude: res.data.driver.latitude ?? undefined,
+                    current_longitude: res.data.driver.longitude ?? undefined,
+                    vehicle_model: res.data.driver.vehicle_model,
+                    vehicle_plate: res.data.driver.vehicle_plate,
+                  }
+                : prev?.driver,
+            }));
+          }
+          const driverLat = res.data.driver?.latitude ?? res.data.driver_latitude;
+          const driverLng = res.data.driver?.longitude ?? res.data.driver_longitude;
+          if (driverLat != null && driverLng != null) {
             setDriverPos({
-              lat: res.data.driver_latitude,
-              lng: res.data.driver_longitude,
+              lat: driverLat,
+              lng: driverLng,
             });
           }
         })
@@ -142,7 +161,7 @@ export function RideDetailPage() {
       <div className="space-y-5 lg:col-span-5">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Trip #{booking.id.slice(0, 8)}</CardTitle>
+            <CardTitle>Trip #{String(booking.id).slice(0, 8)}</CardTitle>
             <StatusBadge status={booking.status} />
           </CardHeader>
           <CardContent className="space-y-4 text-sm">

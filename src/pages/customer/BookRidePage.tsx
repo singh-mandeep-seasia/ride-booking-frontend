@@ -309,9 +309,9 @@ export function BookRidePage() {
               </Button>
             </div>
 
-            {estimate?.discount_amount ? (
+            {(estimate?.discount ?? estimate?.discount_amount) ? (
               <p className="text-xs font-medium text-emerald-700">
-                Coupon applied: -{formatCurrency(estimate.discount_amount)}
+                Coupon applied: -{formatCurrency(estimate?.discount ?? estimate?.discount_amount ?? 0)}
               </p>
             ) : null}
 

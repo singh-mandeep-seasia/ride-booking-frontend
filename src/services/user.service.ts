@@ -23,6 +23,6 @@ export const userService = {
   addAddress: (payload: Omit<SavedAddress, "id">) =>
     api.post<SavedAddress>(API_ENDPOINTS.USERS.ADDRESSES, payload),
 
-  deleteAddress: (id: string) =>
+  deleteAddress: (id: string | number) =>
     api.delete(API_ENDPOINTS.USERS.ADDRESS_DETAIL(id)),
 };

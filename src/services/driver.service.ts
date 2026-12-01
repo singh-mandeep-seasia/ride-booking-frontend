@@ -45,12 +45,21 @@ export const driverService = {
     ),
 
   updateLocation: (latitude: number, longitude: number) =>
-    api.post(API_ENDPOINTS.DRIVERS.LOCATION, { latitude, longitude }),
+    api.post<{
+      message: string;
+      driver_id: number;
+      latitude: number;
+      longitude: number;
+      last_updated: string;
+    }>(API_ENDPOINTS.DRIVERS.LOCATION, { latitude, longitude }),
 
   getNearbyDrivers: (latitude: number, longitude: number, radiusKm = 5) =>
-    api.get<DriverSummary[]>(API_ENDPOINTS.DRIVERS.NEARBY, {
-      params: { latitude, longitude, radius_km: radiusKm },
-    }),
+    api.get<{ count: number; drivers: DriverSummary[] } | DriverSummary[]>(
+      API_ENDPOINTS.DRIVERS.NEARBY,
+      {
+        params: { latitude, longitude, radius_km: radiusKm },
+      }
+    ),
 
   getAdminDrivers: (params?: { search?: string; status?: string; page?: number }) =>
     api.get<DriverProfile[] | { results: DriverProfile[]; count: number }>(
