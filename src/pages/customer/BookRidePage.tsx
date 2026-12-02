@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, MapPin, Navigation, Tag, Users } from "lucide-react";
+import { AlertTriangle, Loader2, MapPin, Navigation, Tag, Users } from "lucide-react";
 import vehicleMotoImg from "@/assets/images/vehicle-moto.jpg";
 import vehicleSedanImg from "@/assets/images/vehicle-sedan.jpg";
 import vehicleSuvImg from "@/assets/images/vehicle-suv.jpg";
@@ -24,6 +24,7 @@ import {
   formatDistance,
   formatDuration,
 } from "@/utils/formatters";
+import { haversineDistanceKm, MAX_RIDE_DISTANCE_KM } from "@/utils/geo";
 
 function getCategoryImage(name: string): string {
   const lower = name.toLowerCase();
@@ -61,12 +62,14 @@ export function BookRidePage() {
     dropoff?.address || dropoff?.label || "",
   );
   const [categories, setCategories] = useState<VehicleCategory[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [estimate, setEstimate] = useState<FareEstimateResponse | null>(null);
   const [calculating, setCalculating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
 
   useEffect(() => {
+    setCategoriesLoading(true);
     vehicleService
       .getCategories()
       .then((res) => {
@@ -77,10 +80,27 @@ export function BookRidePage() {
           }
         }
       })
-      .catch((err) => handleAppError(err, "BookRide.categories"));
+      .catch((err) => handleAppError(err, "BookRide.categories"))
+      .finally(() => setCategoriesLoading(false));
   }, [setSelectedCategory]);
 
-  const handleCalculateRouteAndFare = async (
+  const straightLineKm =
+    pickup && dropoff
+      ? haversineDistanceKm(
+          pickup.latitude,
+          pickup.longitude,
+          dropoff.latitude,
+          dropoff.longitude,
+        )
+      : null;
+
+  const isDistanceExceeded =
+    (straightLineKm !== null && straightLineKm > MAX_RIDE_DISTANCE_KM) ||
+    (route?.distance_km !== undefined && route.distance_km > MAX_RIDE_DISTANCE_KM);
+
+  const lastAutoCalcKeyRef = useRef<string | null>(null);
+
+  const handleCalculateRouteAndFare = useCallback(async (
     appliedCoupon?: string,
     categoryOverride?: VehicleCategory,
   ) => {
@@ -92,65 +112,103 @@ export function BookRidePage() {
       return;
     }
 
+    const approxKm = haversineDistanceKm(
+      pickup.latitude,
+      pickup.longitude,
+      dropoff.latitude,
+      dropoff.longitude,
+    );
+    if (approxKm > MAX_RIDE_DISTANCE_KM) {
+      toast.error(
+        "Destination too far",
+        `Rides are currently available within ${MAX_RIDE_DISTANCE_KM} km only (selected ~${Math.round(approxKm)} km).`,
+      );
+      return;
+    }
+
     const activeCategory = categoryOverride ?? selectedCategory ?? categories[0];
+    const targetCategories = categories.length > 0 ? categories : activeCategory ? [activeCategory] : [];
+    const couponToUse = (appliedCoupon ?? couponCode) || undefined;
 
     setCalculating(true);
     try {
-      const [routeRes, estimateRes] = await Promise.all([
+      const [routeRes, ...estimateResults] = await Promise.all([
         locationService.calculateRoute({
           pickup_latitude: pickup.latitude,
           pickup_longitude: pickup.longitude,
           dropoff_latitude: dropoff.latitude,
           dropoff_longitude: dropoff.longitude,
         }),
-        bookingService.estimate({
-          pickup_latitude: pickup.latitude,
-          pickup_longitude: pickup.longitude,
-          dropoff_latitude: dropoff.latitude,
-          dropoff_longitude: dropoff.longitude,
-          vehicle_category_id: activeCategory?.id,
-          coupon_code: (appliedCoupon ?? couponCode) || undefined,
-        }),
+        ...(targetCategories.length > 0
+          ? targetCategories.map((cat) =>
+              bookingService.estimate({
+                pickup_latitude: pickup.latitude,
+                pickup_longitude: pickup.longitude,
+                dropoff_latitude: dropoff.latitude,
+                dropoff_longitude: dropoff.longitude,
+                vehicle_category_id: cat.id,
+                coupon_code: couponToUse,
+              })
+            )
+          : [
+              bookingService.estimate({
+                pickup_latitude: pickup.latitude,
+                pickup_longitude: pickup.longitude,
+                dropoff_latitude: dropoff.latitude,
+                dropoff_longitude: dropoff.longitude,
+                vehicle_category_id: activeCategory?.id,
+                coupon_code: couponToUse,
+              }),
+            ]),
       ]);
 
       setRoute(routeRes.data);
-      setEstimate(estimateRes.data);
 
-      if (
-        estimateRes.data.categories &&
-        estimateRes.data.categories.length > 0
-      ) {
-        setCategories(estimateRes.data.categories);
-        if (!activeCategory) {
-          setSelectedCategory(estimateRes.data.categories[0]);
+      const fareByCatId = new Map<string, FareEstimateResponse>();
+      estimateResults.forEach((res) => {
+        const catId = res.data?.vehicle_category?.id;
+        if (catId !== undefined && catId !== null) {
+          fareByCatId.set(String(catId), res.data);
         }
-      } else if (estimateRes.data.vehicle_category) {
-        const estCat = estimateRes.data.vehicle_category;
-        const estId = String(estCat.id);
-        const estFare =
-          estimateRes.data.final_fare ?? estimateRes.data.estimated_fare;
+      });
 
+      const activeId = activeCategory ? String(activeCategory.id) : undefined;
+      const primaryEstimate =
+        (activeId ? fareByCatId.get(activeId) : undefined) ??
+        estimateResults[0]?.data ??
+        null;
+      setEstimate(primaryEstimate);
+
+      if (primaryEstimate?.categories && primaryEstimate.categories.length > 0) {
+        setCategories(primaryEstimate.categories);
+        if (!activeCategory) {
+          setSelectedCategory(primaryEstimate.categories[0]);
+        }
+      } else if (fareByCatId.size > 0) {
         setCategories((prev) => {
-          if (prev.length === 0) {
+          if (prev.length === 0 && primaryEstimate?.vehicle_category) {
+            const estCat = primaryEstimate.vehicle_category;
             const fallback: VehicleCategory = {
               ...estCat,
-              id: estId,
-              base_fare: estimateRes.data.base_fare,
-              estimated_fare: estFare,
+              id: String(estCat.id),
+              base_fare: primaryEstimate.base_fare,
+              estimated_fare: primaryEstimate.final_fare ?? primaryEstimate.estimated_fare,
             };
             setSelectedCategory(fallback);
             return [fallback];
           }
-          const updated = prev.map((c) =>
-            String(c.id) === estId
-              ? {
-                  ...c,
-                  base_fare: estimateRes.data.base_fare ?? c.base_fare,
-                  estimated_fare: estFare ?? c.estimated_fare,
-                }
-              : c,
-          );
-          const match = updated.find((c) => String(c.id) === estId) ?? updated[0];
+          const updated = prev.map((c) => {
+            const est = fareByCatId.get(String(c.id));
+            if (!est) return c;
+            return {
+              ...c,
+              base_fare: est.base_fare ?? c.base_fare,
+              estimated_fare: est.final_fare ?? est.estimated_fare ?? c.estimated_fare,
+            };
+          });
+          const match =
+            (activeId ? updated.find((c) => String(c.id) === activeId) : undefined) ??
+            updated[0];
           if (match) {
             setSelectedCategory(match);
           }
@@ -163,13 +221,38 @@ export function BookRidePage() {
     } finally {
       setCalculating(false);
     }
-  };
+  }, [categories, couponCode, dropoff, pickup, selectedCategory, setRoute, setSelectedCategory]);
+
+  // Auto-calculate route & fares as soon as pickup, dropoff, and categories are ready
+  useEffect(() => {
+    if (!pickup || !dropoff || categoriesLoading || categories.length === 0) return;
+    const approxKm = haversineDistanceKm(
+      pickup.latitude,
+      pickup.longitude,
+      dropoff.latitude,
+      dropoff.longitude,
+    );
+    if (approxKm > MAX_RIDE_DISTANCE_KM) return;
+
+    const key = `${pickup.latitude},${pickup.longitude}->${dropoff.latitude},${dropoff.longitude}`;
+    if (lastAutoCalcKeyRef.current === key) return;
+    lastAutoCalcKeyRef.current = key;
+    void handleCalculateRouteAndFare();
+  }, [pickup, dropoff, categoriesLoading, categories.length, handleCalculateRouteAndFare]);
 
   const handleConfirmBooking = async () => {
     if (!pickup || !dropoff || !selectedCategory) {
       toast.warning(
         "Incomplete booking",
         "Select pickup, destination, and vehicle type.",
+      );
+      return;
+    }
+
+    if (isDistanceExceeded) {
+      toast.error(
+        "Destination too far",
+        `Rides are currently limited to ${MAX_RIDE_DISTANCE_KM} km.`,
       );
       return;
     }
@@ -213,7 +296,14 @@ export function BookRidePage() {
               <LocationAutocompleteInput
                 value={pickupQuery}
                 onChange={setPickupQuery}
-                onSelect={(loc) => setPickup(loc)}
+                onSelect={(loc) => {
+                  setPickup(loc);
+                  setEstimate(null);
+                  setRoute(null);
+                  setCategories((prev) =>
+                    prev.map((c) => ({ ...c, estimated_fare: undefined }))
+                  );
+                }}
                 placeholder="Where should we pick you up?"
                 dotColor="black"
               />
@@ -224,17 +314,35 @@ export function BookRidePage() {
               <LocationAutocompleteInput
                 value={dropoffQuery}
                 onChange={setDropoffQuery}
-                onSelect={(loc) => setDropoff(loc)}
+                onSelect={(loc) => {
+                  setDropoff(loc);
+                  setEstimate(null);
+                  setRoute(null);
+                  setCategories((prev) =>
+                    prev.map((c) => ({ ...c, estimated_fare: undefined }))
+                  );
+                }}
                 placeholder="Where are you going?"
                 dotColor="emerald"
               />
             </div>
 
+            {isDistanceExceeded && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-700">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                <span>
+                  Rides are currently available within{" "}
+                  <strong>{MAX_RIDE_DISTANCE_KM} km</strong> only. Please choose a
+                  nearby destination.
+                </span>
+              </div>
+            )}
+
             <Button
               type="button"
               variant="secondary"
               className="w-full"
-              disabled={calculating || !pickup || !dropoff}
+              disabled={calculating || !pickup || !dropoff || isDistanceExceeded}
               onClick={() => void handleCalculateRouteAndFare()}
             >
               {calculating ? (
@@ -275,7 +383,25 @@ export function BookRidePage() {
             <CardTitle>Choose a Vehicle</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {categories.length === 0 ? (
+            {categoriesLoading ? (
+              <div className="space-y-3">
+                {[1, 2, 3].map((n) => (
+                  <div
+                    key={n}
+                    className="flex items-center justify-between rounded-xl border border-neutral-200 p-3.5"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="h-12 w-16 animate-pulse rounded-lg bg-neutral-200" />
+                      <div className="space-y-2">
+                        <div className="h-4 w-24 animate-pulse rounded bg-neutral-200" />
+                        <div className="h-3 w-36 animate-pulse rounded bg-neutral-100" />
+                      </div>
+                    </div>
+                    <div className="h-5 w-14 animate-pulse rounded bg-neutral-200" />
+                  </div>
+                ))}
+              </div>
+            ) : categories.length === 0 ? (
               <p className="text-sm text-neutral-500">
                 Enter your pickup and destination to view available vehicle
                 options.
@@ -287,12 +413,7 @@ export function BookRidePage() {
                   <button
                     key={cat.id}
                     type="button"
-                    onClick={() => {
-                      setSelectedCategory(cat);
-                      if (pickup && dropoff && estimate) {
-                        void handleCalculateRouteAndFare(undefined, cat);
-                      }
-                    }}
+                    onClick={() => setSelectedCategory(cat)}
                     className={cn(
                       "flex w-full items-center justify-between rounded-xl border p-3.5 text-left transition-all",
                       isSelected
@@ -325,9 +446,17 @@ export function BookRidePage() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold text-neutral-950">
-                        {formatCurrency(cat.estimated_fare ?? cat.base_fare)}
-                      </p>
+                      {calculating ? (
+                        <div className="ml-auto h-5 w-16 animate-pulse rounded-md bg-neutral-200" />
+                      ) : cat.estimated_fare !== undefined ? (
+                        <p className="font-bold text-neutral-950">
+                          {formatCurrency(cat.estimated_fare)}
+                        </p>
+                      ) : (
+                        <span className="text-xs font-medium text-neutral-400">
+                          —
+                        </span>
+                      )}
                     </div>
                   </button>
                 );
@@ -348,7 +477,7 @@ export function BookRidePage() {
               <Button
                 type="button"
                 variant="outline"
-                disabled={!pickup || !dropoff || calculating}
+                disabled={!pickup || !dropoff || calculating || isDistanceExceeded}
                 onClick={() => void handleCalculateRouteAndFare(couponCode)}
               >
                 Apply
@@ -365,7 +494,7 @@ export function BookRidePage() {
               type="button"
               size="lg"
               className="mt-2 w-full"
-              disabled={submitting || !pickup || !dropoff || !selectedCategory}
+              disabled={submitting || !pickup || !dropoff || !selectedCategory || isDistanceExceeded}
               onClick={() => setConfirmModalOpen(true)}
             >
               Confirm &amp; Book Ride

@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
+import { GlobalLoadingOverlay } from "@/components/common/GlobalLoadingOverlay";
 import { ToastContainer } from "@/components/common/ToastContainer";
 import { CustomerLayout } from "@/layouts/CustomerLayout";
 import { AdminLayout } from "@/layouts/AdminLayout";
@@ -123,6 +124,7 @@ export default function App() {
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        <GlobalLoadingOverlay />
         <ToastContainer />
       </BrowserRouter>
     </ErrorBoundary>

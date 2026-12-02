@@ -110,6 +110,8 @@ export interface VehicleCategory {
   capacity?: number;
   base_fare?: number;
   per_km_rate?: number;
+  per_minute_rate?: number;
+  minimum_fare?: number;
   estimated_fare?: number;
   eta_minutes?: number;
   image_url?: string;

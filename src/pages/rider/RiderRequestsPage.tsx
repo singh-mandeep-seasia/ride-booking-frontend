@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, MapPin, X } from "lucide-react";
+import { AlertTriangle, Check, MapPin, X } from "lucide-react";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -11,12 +11,20 @@ import { bookingService } from "@/services/booking.service";
 import { driverService } from "@/services/driver.service";
 import { toast } from "@/store/toastStore";
 import type { Booking } from "@/types";
+import {
+  getStoredActiveRide,
+  isDriverActiveStatus,
+  setStoredActiveRide,
+} from "@/utils/driverActiveRide";
 import { handleAppError } from "@/utils/errorHandler";
 import { formatCurrency } from "@/utils/formatters";
 
 export function RiderRequestsPage() {
   const navigate = useNavigate();
   const [requests, setRequests] = useState<Booking[]>([]);
+  const [activeRide, setActiveRide] = useState<Booking | null>(() =>
+    getStoredActiveRide()
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actingId, setActingId] = useState<string | null>(null);
@@ -25,9 +33,25 @@ export function RiderRequestsPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await driverService.getBookings({ status: "pending" });
-      const list = Array.isArray(res.data) ? res.data : res.data?.results ?? [];
-      setRequests(list.filter((b) => ["pending", "searching"].includes(b.status)));
+      const [pendingRes, allRes] = await Promise.all([
+        driverService.getBookings({ status: "pending" }),
+        driverService.getBookings(),
+      ]);
+      const pendingList = Array.isArray(pendingRes.data)
+        ? pendingRes.data
+        : pendingRes.data?.results ?? [];
+      setRequests(
+        pendingList.filter((b) => ["pending", "searching"].includes(b.status))
+      );
+
+      const allList = Array.isArray(allRes.data)
+        ? allRes.data
+        : allRes.data?.results ?? [];
+      const currentActive =
+        allList.find((b) => isDriverActiveStatus(b.status)) ??
+        getStoredActiveRide();
+      setActiveRide(currentActive);
+      setStoredActiveRide(currentActive);
     } catch (err) {
       setError(handleAppError(err, "RiderRequests").message);
     } finally {
@@ -39,10 +63,23 @@ export function RiderRequestsPage() {
     void loadRequests();
   }, [loadRequests]);
 
-  const handleAccept = async (id: string) => {
+  const handleAccept = async (req: Booking) => {
+    const existingActive = activeRide ?? getStoredActiveRide();
+    if (existingActive) {
+      toast.warning(
+        "Active ride in progress",
+        "Complete your current ride before accepting another request."
+      );
+      return;
+    }
+
+    const id = String(req.id);
     setActingId(id);
     try {
-      await bookingService.accept(id);
+      const res = await bookingService.accept(id);
+      const accepted = res.data ?? { ...req, status: "accepted" };
+      setStoredActiveRide(accepted);
+      setActiveRide(accepted);
       toast.success("Ride accepted!", "Navigate to pickup location.");
       navigate("/rider/active-ride");
     } catch (err) {
@@ -77,6 +114,23 @@ export function RiderRequestsPage() {
           Refresh
         </Button>
       </div>
+
+      {activeRide && (
+        <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5 text-sm text-amber-900">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <div>
+              <p className="font-semibold">You already have an active ride</p>
+              <p className="text-xs text-amber-800">
+                Complete or cancel your current trip before accepting a new request.
+              </p>
+            </div>
+          </div>
+          <Button size="sm" onClick={() => navigate("/rider/active-ride")}>
+            Go to Active Ride
+          </Button>
+        </div>
+      )}
 
       {loading ? (
         <LoadingSpinner label="Checking for ride requests..." />
@@ -120,18 +174,18 @@ export function RiderRequestsPage() {
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <Button
                     variant="outline"
-                    disabled={actingId === req.id}
-                    onClick={() => void handleReject(req.id)}
+                    disabled={actingId === String(req.id)}
+                    onClick={() => void handleReject(String(req.id))}
                   >
                     <X className="h-4 w-4" />
                     Decline
                   </Button>
                   <Button
-                    disabled={actingId === req.id}
-                    onClick={() => void handleAccept(req.id)}
+                    disabled={Boolean(activeRide) || actingId === String(req.id)}
+                    onClick={() => void handleAccept(req)}
                   >
                     <Check className="h-4 w-4" />
-                    Accept Ride
+                    {activeRide ? "Active Ride Open" : "Accept Ride"}
                   </Button>
                 </div>
               </CardContent>

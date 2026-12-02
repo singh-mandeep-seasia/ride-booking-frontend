@@ -12,6 +12,11 @@ import { bookingService } from "@/services/booking.service";
 import { driverService } from "@/services/driver.service";
 import { toast } from "@/store/toastStore";
 import type { Booking, BookingStatus } from "@/types";
+import {
+  getStoredActiveRide,
+  isDriverActiveStatus,
+  setStoredActiveRide,
+} from "@/utils/driverActiveRide";
 import { handleAppError } from "@/utils/errorHandler";
 import { formatCurrency, formatDistance, formatDuration } from "@/utils/formatters";
 
@@ -29,10 +34,10 @@ export function RiderActiveRidePage() {
       const res = await driverService.getBookings();
       const list = Array.isArray(res.data) ? res.data : res.data?.results ?? [];
       const active =
-        list.find((b) =>
-          ["accepted", "driver_assigned", "arrived", "in_progress"].includes(b.status)
-        ) ?? null;
+        list.find((b) => isDriverActiveStatus(b.status)) ??
+        getStoredActiveRide();
       setRide(active);
+      setStoredActiveRide(active);
     } catch (err) {
       setError(handleAppError(err, "RiderActiveRide").message);
     } finally {
@@ -71,8 +76,11 @@ export function RiderActiveRidePage() {
       );
       setRide(res.data);
       toast.success(`Trip updated to ${nextStatus.replace("_", " ")}`);
-      if (nextStatus === "completed") {
+      if (nextStatus === "completed" || nextStatus === "cancelled") {
+        setStoredActiveRide(null);
         setRide(null);
+      } else {
+        setStoredActiveRide(res.data);
       }
     } catch (err) {
       toast.error("Update failed", handleAppError(err, "RiderActiveRide.status").message);

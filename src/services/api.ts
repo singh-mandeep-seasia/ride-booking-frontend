@@ -1,10 +1,26 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { API_ENDPOINTS } from "@/constants";
 import { useAuthStore } from "@/store/authStore";
+import { useLoadingStore } from "@/store/loadingStore";
+import { toast } from "@/store/toastStore";
+import { normalizeApiError } from "@/utils/apiError";
 import { handleDemoRequest, isDemoSession } from "@/utils/demoAdapter";
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
+  _trackLoading?: boolean;
+}
+
+const SILENT_LOADING_PATHS = [
+  "/track/",
+  "/drivers/location/",
+  "/locations/autocomplete/",
+  "/drivers/nearby/",
+];
+
+function shouldTrackLoading(url?: string): boolean {
+  if (!url) return true;
+  return !SILENT_LOADING_PATHS.some((p) => url.includes(p));
 }
 
 const defaultAdapter = axios.getAdapter(axios.defaults.adapter);
@@ -61,6 +77,12 @@ async function refreshAccessToken(): Promise<string | null> {
 
 api.interceptors.request.use(
   (config) => {
+    const reqConfig = config as RetryableRequestConfig;
+    if (shouldTrackLoading(reqConfig.url)) {
+      reqConfig._trackLoading = true;
+      useLoadingStore.getState().startRequest();
+    }
+
     const token = useAuthStore.getState().accessToken;
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -71,9 +93,32 @@ api.interceptors.request.use(
 );
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const reqConfig = response.config as RetryableRequestConfig | undefined;
+    if (reqConfig?._trackLoading) {
+      useLoadingStore.getState().endRequest();
+    }
+
+    const method = reqConfig?.method?.toLowerCase();
+    const url = reqConfig?.url ?? "";
+    const msg = (response.data as { message?: string } | undefined)?.message;
+    if (
+      msg &&
+      method &&
+      ["post", "put", "patch", "delete"].includes(method) &&
+      !url.includes("/routes/calculate") &&
+      !url.includes("/bookings/estimate")
+    ) {
+      toast.success(msg);
+    }
+
+    return response;
+  },
   async (error: AxiosError) => {
     const originalRequest = error.config as RetryableRequestConfig | undefined;
+    if (originalRequest?._trackLoading) {
+      useLoadingStore.getState().endRequest();
+    }
 
     if (
       error.response?.status === 401 &&
@@ -95,6 +140,11 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${newToken}`;
         return api(originalRequest);
       }
+    }
+
+    if (!axios.isCancel(error) && error.code !== "ERR_CANCELED") {
+      const normalized = normalizeApiError(error);
+      toast.error("Request failed", normalized.message);
     }
 
     return Promise.reject(error);
