@@ -48,8 +48,7 @@ export function RiderRequestsPage() {
         ? allRes.data
         : allRes.data?.results ?? [];
       const currentActive =
-        allList.find((b) => isDriverActiveStatus(b.status)) ??
-        getStoredActiveRide();
+        allList.find((b) => isDriverActiveStatus(b.status)) ?? null;
       setActiveRide(currentActive);
       setStoredActiveRide(currentActive);
     } catch (err) {

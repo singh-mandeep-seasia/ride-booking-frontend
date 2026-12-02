@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { driverService } from "@/services/driver.service";
 import { toast } from "@/store/toastStore";
 import type { Booking, DriverEarnings, DriverProfile } from "@/types";
+import { isDriverActiveStatus, setStoredActiveRide } from "@/utils/driverActiveRide";
 import { handleAppError } from "@/utils/errorHandler";
 import { formatCurrency } from "@/utils/formatters";
 
@@ -34,6 +35,7 @@ export function RiderDashboardPage() {
       setEarnings(earnRes.data);
       const list = Array.isArray(bookRes.data) ? bookRes.data : bookRes.data?.results ?? [];
       setBookings(list);
+      setStoredActiveRide(list.find((b) => isDriverActiveStatus(b.status)) ?? null);
     } catch (err) {
       setError(handleAppError(err, "RiderDashboard").message);
     } finally {

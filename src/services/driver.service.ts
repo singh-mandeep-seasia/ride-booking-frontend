@@ -68,7 +68,44 @@ export const driverService = {
       is_online: isOnline,
     }),
 
-  getEarnings: () => api.get<DriverEarnings>(API_ENDPOINTS.DRIVERS.EARNINGS),
+  getEarnings: async () => {
+    type BackendEarnings = DriverEarnings & {
+      today_earnings?: number;
+      weekly_earnings?: number;
+      monthly_earnings?: number;
+      total_earnings?: number;
+      recent_trips?: Array<{
+        booking_id: string | number;
+        pickup_address?: string;
+        dropoff_address?: string;
+        distance_km?: number;
+        fare?: number;
+        completed_at?: string;
+      }>;
+    };
+    const res = await api.get<BackendEarnings>(API_ENDPOINTS.DRIVERS.EARNINGS);
+    const raw = res.data;
+    const normalized: DriverEarnings = {
+      ...raw,
+      today: raw.today ?? raw.today_earnings ?? 0,
+      weekly: raw.weekly ?? raw.weekly_earnings ?? 0,
+      monthly: raw.monthly ?? raw.monthly_earnings ?? 0,
+      total: raw.total ?? raw.total_earnings ?? 0,
+      history:
+        raw.history ??
+        (Array.isArray(raw.recent_trips)
+          ? raw.recent_trips.map((t) => ({
+              id: String(t.booking_id),
+              booking_id: String(t.booking_id),
+              amount: t.fare ?? 0,
+              date: t.completed_at ?? "",
+              pickup_address: t.pickup_address,
+              dropoff_address: t.dropoff_address,
+            }))
+          : []),
+    };
+    return { ...res, data: normalized };
+  },
 
   getBookings: (params?: { status?: string; page?: number }) =>
     api.get<Booking[] | { results: Booking[]; count: number }>(

@@ -34,8 +34,7 @@ export function RiderActiveRidePage() {
       const res = await driverService.getBookings();
       const list = Array.isArray(res.data) ? res.data : res.data?.results ?? [];
       const active =
-        list.find((b) => isDriverActiveStatus(b.status)) ??
-        getStoredActiveRide();
+        list.find((b) => isDriverActiveStatus(b.status)) ?? null;
       setRide(active);
       setStoredActiveRide(active);
     } catch (err) {

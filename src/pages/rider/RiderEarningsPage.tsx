@@ -106,7 +106,7 @@ export function RiderEarningsPage() {
       <DataTable
         columns={columns}
         data={earnings?.history ?? []}
-        keyExtractor={(row) => row.id}
+        keyExtractor={(row) => String(row.id ?? row.booking_id)}
         emptyTitle="No earnings history yet"
         emptyDescription="Completed rides will show up in your payout ledger."
       />
