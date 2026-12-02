@@ -16,8 +16,13 @@ import { locationService } from "@/services/location.service";
 import { vehicleService } from "@/services/vehicle.service";
 import { useBookingStore } from "@/store/bookingStore";
 import { toast } from "@/store/toastStore";
-import type { FareEstimateResponse, VehicleCategory } from "@/types";
+import type { Booking, FareEstimateResponse, VehicleCategory } from "@/types";
 import { cn } from "@/utils/cn";
+import {
+  getStoredCustomerActiveBooking,
+  isCustomerActiveBookingStatus,
+  setStoredCustomerActiveBooking,
+} from "@/utils/customerActiveBooking";
 import { handleAppError } from "@/utils/errorHandler";
 import {
   formatCurrency,
@@ -63,6 +68,9 @@ export function BookRidePage() {
   );
   const [categories, setCategories] = useState<VehicleCategory[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [activeBooking, setActiveBooking] = useState<Booking | null>(() =>
+    getStoredCustomerActiveBooking()
+  );
   const [estimate, setEstimate] = useState<FareEstimateResponse | null>(null);
   const [calculating, setCalculating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -82,6 +90,24 @@ export function BookRidePage() {
       })
       .catch((err) => handleAppError(err, "BookRide.categories"))
       .finally(() => setCategoriesLoading(false));
+
+    bookingService
+      .getAll()
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : res.data?.results ?? [];
+        const current = list.find((b) => isCustomerActiveBookingStatus(b.status)) ?? null;
+        setActiveBooking(current);
+        setStoredCustomerActiveBooking(current);
+        if (current) {
+          toast.error(
+            "Active ride in progress",
+            "Complete or cancel your current ride before booking another."
+          );
+        }
+      })
+      .catch(() => {
+        // Keep stored fallback if list fails
+      });
   }, [setSelectedCategory]);
 
   const straightLineKm =
@@ -241,6 +267,14 @@ export function BookRidePage() {
   }, [pickup, dropoff, categoriesLoading, categories.length, handleCalculateRouteAndFare]);
 
   const handleConfirmBooking = async () => {
+    if (activeBooking) {
+      toast.error(
+        "Active ride in progress",
+        "You already have an active ride. Complete or cancel it before booking another.",
+      );
+      return;
+    }
+
     if (!pickup || !dropoff || !selectedCategory) {
       toast.warning(
         "Incomplete booking",
@@ -270,6 +304,8 @@ export function BookRidePage() {
         coupon_code: couponCode || undefined,
       });
 
+      setStoredCustomerActiveBooking(res.data);
+      setActiveBooking(res.data);
       toast.success("Ride booked!", "Searching for nearby drivers.");
       setConfirmModalOpen(false);
       resetDraft();
@@ -490,14 +526,52 @@ export function BookRidePage() {
               </p>
             ) : null}
 
+            {activeBooking && (
+              <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                  <span>
+                    You already have an active booking (
+                    <strong>#{String(activeBooking.id).slice(0, 8)}</strong>).
+                    Complete or cancel it before booking a new ride.
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0 bg-white"
+                  onClick={() => navigate(`/customer/ride/${activeBooking.id}`)}
+                >
+                  View Ride
+                </Button>
+              </div>
+            )}
+
             <Button
               type="button"
               size="lg"
               className="mt-2 w-full"
-              disabled={submitting || !pickup || !dropoff || !selectedCategory || isDistanceExceeded}
-              onClick={() => setConfirmModalOpen(true)}
+              disabled={
+                submitting ||
+                !pickup ||
+                !dropoff ||
+                !selectedCategory ||
+                isDistanceExceeded ||
+                Boolean(activeBooking)
+              }
+              onClick={() => {
+                if (activeBooking) {
+                  toast.error(
+                    "Active ride in progress",
+                    "Complete or cancel your current ride before booking another.",
+                  );
+                  return;
+                }
+                setConfirmModalOpen(true);
+              }}
             >
-              Confirm &amp; Book Ride
+              {activeBooking ? "Active Ride in Progress" : "Confirm & Book Ride"}
             </Button>
           </CardContent>
         </Card>

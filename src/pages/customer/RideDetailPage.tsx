@@ -14,6 +14,7 @@ import { managerService } from "@/services/manager.service";
 import { paymentService } from "@/services/payment.service";
 import { toast } from "@/store/toastStore";
 import type { Booking } from "@/types";
+import { setStoredCustomerActiveBooking } from "@/utils/customerActiveBooking";
 import { handleAppError } from "@/utils/errorHandler";
 import { formatCurrency, formatDistance, formatDuration } from "@/utils/formatters";
 
@@ -37,6 +38,7 @@ export function RideDetailPage() {
     try {
       const res = await bookingService.getById(id);
       setBooking(res.data);
+      setStoredCustomerActiveBooking(res.data);
       if (res.data.driver?.current_latitude && res.data.driver?.current_longitude) {
         setDriverPos({
           lat: res.data.driver.current_latitude,
@@ -105,6 +107,7 @@ export function RideDetailPage() {
     try {
       const res = await bookingService.cancel(id);
       setBooking(res.data);
+      setStoredCustomerActiveBooking(null);
       setCancelOpen(false);
       toast.info("Ride cancelled");
     } catch (err) {
