@@ -412,8 +412,10 @@ export function RideMap({
       {(distanceKm !== undefined || durationMinutes !== undefined) && (
         <div
           className={cn(
-            "pointer-events-none absolute top-4 z-[400] flex items-center gap-2 rounded-full border border-white/15 bg-[#09090B]/90 px-3.5 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-md",
-            leftPanelOffsetPx > 0 ? "right-16 lg:left-[445px] lg:right-auto" : "left-4"
+            "pointer-events-none absolute z-[400] flex items-center gap-2 rounded-full border border-white/15 bg-[#09090B]/90 px-3.5 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-md",
+            leftPanelOffsetPx > 0
+              ? "bottom-16 left-4 lg:bottom-auto lg:top-4 lg:left-[445px]"
+              : "left-4 top-4"
           )}
         >
           <Navigation className="h-3.5 w-3.5 text-[#FACC15]" />

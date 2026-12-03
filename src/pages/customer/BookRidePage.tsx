@@ -410,7 +410,7 @@ export function BookRidePage() {
           distanceKm={route?.distance_km}
           durationMinutes={route?.duration_minutes}
           vignette
-          leftPanelOffsetPx={panelCollapsed ? 0 : 440}
+          leftPanelOffsetPx={440}
           className="h-full w-full rounded-none border-0"
         />
       </div>

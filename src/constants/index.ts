@@ -2,6 +2,7 @@ export const API_ENDPOINTS = {
   AUTH: {
     REGISTER: "/api/v1/customer/register",
     LOGIN: "/api/v1/customer/login",
+    ADMIN_LOGIN: "/api/v1/admin/login",
     LOGOUT: "/api/auth/logout/",
     REFRESH: "/api/auth/token/refresh/",
     FORGOT_PASSWORD: "/api/v1/customer/forgot-password",

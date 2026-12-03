@@ -24,13 +24,11 @@ const phoneField = z
 export const loginSchema = z
   .object({
     mode: z.enum(["email", "phone"]),
+    authMethod: z.enum(["password", "otp"]),
     email: z.string().trim().optional(),
     phone: z.string().trim().optional(),
-    password: z
-      .string()
-      .min(6, "Password must be 6 to 8 characters")
-      .max(8, "Password must be 6 to 8 characters")
-      .regex(NO_WHITESPACE_REGEX, "Password cannot contain spaces"),
+    password: z.string().optional(),
+    otp: z.string().trim().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.mode === "email") {
@@ -42,15 +40,41 @@ export const loginSchema = z
           path: ["email"],
         });
       }
+    } else {
+      const result = phoneField.safeParse(data.phone ?? "");
+      if (!result.success) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: result.error.issues[0]?.message || "Please enter a valid phone number",
+          path: ["phone"],
+        });
+      }
+    }
+
+    if (data.authMethod === "otp") {
+      const otpVal = (data.otp ?? "").trim();
+      if (!/^[0-9]{4,6}$/.test(otpVal)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "OTP must be 4 to 6 digits",
+          path: ["otp"],
+        });
+      }
       return;
     }
 
-    const result = phoneField.safeParse(data.phone ?? "");
-    if (!result.success) {
+    const pw = data.password ?? "";
+    if (pw.length < 6 || pw.length > 8) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: result.error.issues[0]?.message || "Please enter a valid phone number",
-        path: ["phone"],
+        message: "Password must be 6 to 8 characters",
+        path: ["password"],
+      });
+    } else if (!NO_WHITESPACE_REGEX.test(pw)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Password cannot contain spaces",
+        path: ["password"],
       });
     }
   });

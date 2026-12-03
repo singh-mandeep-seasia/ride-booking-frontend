@@ -3,7 +3,6 @@ import { API_ENDPOINTS } from "@/constants";
 import { useAuthStore } from "@/store/authStore";
 import { useLoadingStore } from "@/store/loadingStore";
 import { toast } from "@/store/toastStore";
-import { normalizeApiError } from "@/utils/apiError";
 import { handleDemoRequest, isDemoSession } from "@/utils/demoAdapter";
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
@@ -129,6 +128,8 @@ api.interceptors.response.use(
       originalRequest &&
       !originalRequest._retry &&
       !originalRequest.url?.includes(API_ENDPOINTS.AUTH.LOGIN) &&
+      !originalRequest.url?.includes(API_ENDPOINTS.AUTH.ADMIN_LOGIN) &&
+      !originalRequest.url?.includes(API_ENDPOINTS.DRIVERS.LOGIN) &&
       !originalRequest.url?.includes(API_ENDPOINTS.AUTH.REFRESH)
     ) {
       originalRequest._retry = true;
@@ -144,11 +145,6 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${newToken}`;
         return api(originalRequest);
       }
-    }
-
-    if (!axios.isCancel(error) && error.code !== "ERR_CANCELED") {
-      const normalized = normalizeApiError(error);
-      toast.error("Request failed", normalized.message);
     }
 
     return Promise.reject(error);

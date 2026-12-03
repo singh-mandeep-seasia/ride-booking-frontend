@@ -3,24 +3,12 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, Bot, Loader2, MessageSquare, Send, X } from "lucide-react";
 import {
   getChatbotReply,
+  getInitialChatbotMessage,
   type ChatMessage,
   type GuidedStep,
 } from "@/services/chatbot.service";
+import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/utils/cn";
-
-const INITIAL_MESSAGE: ChatMessage = {
-  id: "welcome",
-  sender: "bot",
-  text: "Hi! I'm Rydr Assistant. Ask me about booking a ride (for yourself or someone else), live driver ETA, fares, or our 30-min auto-cancel policy.",
-  timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-  quickReplies: [
-    "Book a ride",
-    "Book for someone else",
-    "Active ride & ETA",
-    "Fare & vehicle prices",
-    "Payment (Cash/Wallet)",
-  ],
-};
 
 function renderFormattedText(text: string) {
   const parts = text.split(/(\*\*.*?\*\*)/g);
@@ -37,13 +25,21 @@ function renderFormattedText(text: string) {
 
 export function HelpChatbot() {
   const navigate = useNavigate();
+  const role = useAuthStore((s) => s.user?.role);
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
+    getInitialChatbotMessage(role),
+  ]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [guidedStep, setGuidedStep] = useState<GuidedStep>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const hasGroq = Boolean(import.meta.env.VITE_GROQ_API_KEY);
+
+  useEffect(() => {
+    setMessages([getInitialChatbotMessage(role)]);
+    setGuidedStep(null);
+  }, [role]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -103,7 +99,13 @@ export function HelpChatbot() {
                 <Bot className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-sm font-bold leading-tight">Rydr Assistant</p>
+                <p className="text-sm font-bold leading-tight">
+                  {role === "rider"
+                    ? "Rydr Driver Assistant"
+                    : role === "admin"
+                      ? "Rydr Ops Assistant"
+                      : "Rydr Assistant"}
+                </p>
                 <p className="text-[10px] text-zinc-400">
                   {hasGroq ? "Groq AI + Live Telemetry" : "Smart Guided Help"}
                 </p>

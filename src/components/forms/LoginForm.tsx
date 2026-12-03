@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, Loader2, Sparkles } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,18 +52,28 @@ export function LoginForm({
     mode: "onTouched",
     defaultValues: {
       mode: "email",
+      authMethod: "password",
       email: "",
       phone: "",
       password: "",
+      otp: "",
     },
   });
 
   const mode = watch("mode");
+  const authMethod = watch("authMethod");
+  const supportsOtp = role === "customer" || role === "rider";
 
   const handleModeChange = (nextMode: "email" | "phone") => {
     if (nextMode === mode) return;
     setValue("mode", nextMode);
     clearErrors(["email", "phone"]);
+  };
+
+  const handleAuthMethodChange = (nextMethod: "password" | "otp") => {
+    if (nextMethod === authMethod) return;
+    setValue("authMethod", nextMethod);
+    clearErrors(["password", "otp"]);
   };
 
   const onSubmit = async (values: LoginFormValues) => {
@@ -74,7 +84,8 @@ export function LoginForm({
       {
         email: values.mode === "email" ? normalizedEmail : null,
         phone: values.mode === "phone" ? normalizedPhone : null,
-        password: values.password,
+        password: values.authMethod === "password" ? values.password : null,
+        otp: supportsOtp && values.authMethod === "otp" ? values.otp?.trim() : null,
         role,
       },
       role
@@ -142,41 +153,117 @@ export function LoginForm({
       )}
 
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <Label htmlFor="password">Password</Label>
-          {forgotPasswordPath && (
-            <Link
-              to={forgotPasswordPath}
-              className="text-xs font-medium text-neutral-600 hover:text-neutral-950"
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor={supportsOtp && authMethod === "otp" ? "otp" : "password"}>
+            {supportsOtp && authMethod === "otp" ? "One-Time Passcode (OTP)" : "Password"}
+          </Label>
+
+          {supportsOtp ? (
+            <div
+              className="inline-flex items-center rounded-full border border-white/15 bg-white/[0.04] p-0.5"
+              role="tablist"
+              aria-label="Verification method"
             >
-              Forgot password?
-            </Link>
+              {(
+                [
+                  { id: "password", label: "Password" },
+                  { id: "otp", label: "OTP" },
+                ] as const
+              ).map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={authMethod === option.id}
+                  onClick={() => handleAuthMethodChange(option.id)}
+                  className={cn(
+                    "cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors",
+                    authMethod === option.id
+                      ? "bg-[#FACC15] text-zinc-950"
+                      : "text-zinc-400 hover:text-white"
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            forgotPasswordPath && (
+              <Link
+                to={forgotPasswordPath}
+                className="text-xs font-medium text-zinc-400 hover:text-[#FACC15]"
+              >
+                Forgot password?
+              </Link>
+            )
           )}
         </div>
-        <div className="relative">
-          <Input
-            id="password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="current-password"
-            placeholder="6 to 8 characters"
-            maxLength={8}
-            className="pr-10"
-            aria-invalid={Boolean(errors.password)}
-            {...register("password")}
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword((prev) => !prev)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-neutral-400 hover:text-neutral-700"
-            aria-label="Toggle password visibility"
-          >
-            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
-        </div>
-        {errors.password && (
-          <p role="alert" className="text-xs text-red-600">
-            {errors.password.message}
-          </p>
+
+        {supportsOtp && authMethod === "otp" ? (
+          <div key="otp-field" className="space-y-1.5">
+            <div className="relative">
+              <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FACC15]" />
+              <Input
+                id="otp"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="• • • •"
+                maxLength={6}
+                className="pl-9 font-mono tracking-[0.3em]"
+                aria-invalid={Boolean(errors.otp)}
+                {...register("otp")}
+              />
+            </div>
+            <p className="text-[11px] text-zinc-400">
+              Enter your 4–6 digit OTP to sign in without a password.
+            </p>
+            {errors.otp && (
+              <p role="alert" className="text-xs text-red-500">
+                {errors.otp.message}
+              </p>
+            )}
+          </div>
+        ) : (
+          <div key="password-field" className="space-y-1.5">
+            <div className="relative">
+              <Input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="6 to 8 characters"
+                maxLength={8}
+                className="pr-10"
+                aria-invalid={Boolean(errors.password)}
+                {...register("password")}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-zinc-400 hover:text-white"
+                aria-label="Toggle password visibility"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              {errors.password ? (
+                <p role="alert" className="text-xs text-red-500">
+                  {errors.password.message}
+                </p>
+              ) : (
+                <span />
+              )}
+              {supportsOtp && forgotPasswordPath && (
+                <Link
+                  to={forgotPasswordPath}
+                  className="text-xs font-medium text-zinc-400 hover:text-[#FACC15]"
+                >
+                  Forgot password?
+                </Link>
+              )}
+            </div>
+          </div>
         )}
       </div>
 

@@ -38,7 +38,8 @@ export interface AuthTokens {
 export interface LoginPayload {
   email?: string | null;
   phone?: string | null;
-  password: string;
+  password?: string | null;
+  otp?: string | null;
   role: UserRole;
 }
 

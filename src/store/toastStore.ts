@@ -21,12 +21,22 @@ export const useToastStore = create<ToastState>((set) => ({
   toasts: [],
   addToast: (toast) => {
     const dedupeKey = `${toast.variant}:${toast.title}:${toast.description ?? ""}`;
+    const descKey = toast.description
+      ? `${toast.variant}:desc:${toast.description}`
+      : null;
     const now = Date.now();
     const lastShown = recentToastTimestamps.get(dedupeKey);
-    if (lastShown && now - lastShown < 1500) {
+    const lastShownDesc = descKey ? recentToastTimestamps.get(descKey) : undefined;
+    if (
+      (lastShown && now - lastShown < 1500) ||
+      (lastShownDesc && now - lastShownDesc < 1500)
+    ) {
       return;
     }
     recentToastTimestamps.set(dedupeKey, now);
+    if (descKey) {
+      recentToastTimestamps.set(descKey, now);
+    }
 
     const id = `${now}-${Math.random().toString(36).slice(2, 7)}`;
     set((state) => ({

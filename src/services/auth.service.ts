@@ -72,9 +72,35 @@ export const authService = {
 
   login: (payload: LoginPayload) => {
     if (payload.role === "rider") {
-      return api.post<ApiResponse<BackendLoginResponse>>(API_ENDPOINTS.DRIVERS.LOGIN, {
+      const body: Record<string, unknown> = {
         email: payload.email ?? null,
         phone: payload.phone ?? null,
+      };
+      if (payload.otp) {
+        body.otp = payload.otp;
+      }
+      if (payload.password) {
+        body.password = payload.password;
+      }
+      return api.post<ApiResponse<BackendLoginResponse>>(API_ENDPOINTS.DRIVERS.LOGIN, body);
+    }
+    if (payload.role === "customer") {
+      const body: Record<string, unknown> = {
+        email: payload.email ?? null,
+        phone: payload.phone ?? null,
+        role: ROLE_TO_API_ID[payload.role],
+      };
+      if (payload.otp) {
+        body.otp = payload.otp;
+      }
+      if (payload.password) {
+        body.password = payload.password;
+      }
+      return api.post<ApiResponse<BackendLoginResponse>>(API_ENDPOINTS.AUTH.LOGIN, body);
+    }
+    if (payload.role === "admin") {
+      return api.post<ApiResponse<BackendLoginResponse>>(API_ENDPOINTS.AUTH.ADMIN_LOGIN, {
+        email: payload.email ?? "",
         password: payload.password,
       });
     }
