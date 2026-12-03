@@ -35,8 +35,8 @@ export function AdminSupportPage() {
       header: "Subject",
       render: (t) => (
         <div>
-          <p className="font-semibold text-neutral-950">{t.subject}</p>
-          <p className="line-clamp-1 text-xs text-neutral-500">{t.description}</p>
+          <p className="font-semibold text-white">{t.subject}</p>
+          <p className="line-clamp-1 text-xs text-zinc-400">{t.description}</p>
         </div>
       ),
     },
@@ -53,7 +53,7 @@ export function AdminSupportPage() {
     {
       key: "created",
       header: "Created",
-      render: (t) => <span className="text-xs text-neutral-500">{formatDate(t.created_at)}</span>,
+      render: (t) => <span className="text-xs text-zinc-400">{formatDate(t.created_at)}</span>,
     },
   ];
 
@@ -61,7 +61,7 @@ export function AdminSupportPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Support Desk</h1>
-        <p className="text-sm text-neutral-500">Customer and driver support requests.</p>
+        <p className="text-sm text-zinc-400">Customer and driver support requests.</p>
       </div>
 
       {error ? (

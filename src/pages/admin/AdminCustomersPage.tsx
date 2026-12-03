@@ -52,8 +52,8 @@ export function AdminCustomersPage() {
       header: "Customer",
       render: (row) => (
         <div>
-          <p className="font-semibold text-neutral-950">{row.full_name || "—"}</p>
-          <p className="text-xs text-neutral-500">{row.email}</p>
+          <p className="font-semibold text-white">{row.full_name || "—"}</p>
+          <p className="text-xs text-zinc-400">{row.email}</p>
         </div>
       ),
     },
@@ -70,7 +70,7 @@ export function AdminCustomersPage() {
     {
       key: "joined",
       header: "Joined",
-      render: (row) => <span className="text-xs text-neutral-500">{formatDate(row.created_at)}</span>,
+      render: (row) => <span className="text-xs text-zinc-400">{formatDate(row.created_at)}</span>,
     },
   ];
 
@@ -79,7 +79,7 @@ export function AdminCustomersPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Customers</h1>
-          <p className="text-sm text-neutral-500">Search and inspect passenger accounts.</p>
+          <p className="text-sm text-zinc-400">Search and inspect passenger accounts.</p>
         </div>
         <SearchInput
           value={search}
@@ -121,13 +121,13 @@ export function AdminCustomersPage() {
           {selected && (
             <div className="mt-4 space-y-2 text-sm">
               <p>
-                <span className="text-neutral-500">Email:</span> {selected.email}
+                <span className="text-zinc-400">Email:</span> {selected.email}
               </p>
               <p>
-                <span className="text-neutral-500">Phone:</span> {selected.phone || "—"}
+                <span className="text-zinc-400">Phone:</span> {selected.phone || "—"}
               </p>
               <p>
-                <span className="text-neutral-500">Joined:</span> {formatDate(selected.created_at)}
+                <span className="text-zinc-400">Joined:</span> {formatDate(selected.created_at)}
               </p>
             </div>
           )}

@@ -30,10 +30,10 @@ export function AdminDriversPage() {
       header: "Driver",
       render: (row) => (
         <div>
-          <p className="font-semibold text-neutral-950">
+          <p className="font-semibold text-white">
             {row.full_name || row.user?.full_name || "Driver"}
           </p>
-          <p className="text-xs text-neutral-500">{row.email || row.user?.email}</p>
+          <p className="text-xs text-zinc-400">{row.email || row.user?.email}</p>
         </div>
       ),
     },
@@ -58,7 +58,7 @@ export function AdminDriversPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Drivers</h1>
-        <p className="text-sm text-neutral-500">Review driver profiles and KYC verification status.</p>
+        <p className="text-sm text-zinc-400">Review driver profiles and KYC verification status.</p>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -71,7 +71,7 @@ export function AdminDriversPage() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-11 rounded-lg border border-neutral-200 bg-white px-3 text-sm"
+          className="h-11 rounded-lg border border-white/15 bg-[#12141a] px-3 text-sm text-white outline-none focus:border-[#FACC15]"
         >
           <option value="all">All verification statuses</option>
           <option value="pending">Pending</option>

@@ -29,12 +29,12 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 px-4 text-center">
+        <div className="flex min-h-screen flex-col items-center justify-center bg-white/[0.04] px-4 text-center">
           <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
             <AlertTriangle className="h-7 w-7" />
           </div>
-          <h1 className="text-xl font-bold text-neutral-950">Something went wrong</h1>
-          <p className="mt-2 max-w-md text-sm text-neutral-600">
+          <h1 className="text-xl font-bold text-white">Something went wrong</h1>
+          <p className="mt-2 max-w-md text-sm text-zinc-400">
             An unexpected error occurred in the interface. Please reload the page to continue.
           </p>
           <Button className="mt-6" onClick={() => window.location.reload()}>

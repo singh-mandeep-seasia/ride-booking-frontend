@@ -119,7 +119,7 @@ export function AdminCouponsPage() {
                 <select
                   id="discount_type"
                   {...register("discount_type")}
-                  className="h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm"
+                  className="h-11 w-full rounded-lg border border-white/15 bg-[#12141a] px-3 text-sm text-white outline-none focus:border-[#FACC15]"
                 >
                   <option value="percentage">Percentage (%)</option>
                   <option value="fixed">Fixed Amount</option>

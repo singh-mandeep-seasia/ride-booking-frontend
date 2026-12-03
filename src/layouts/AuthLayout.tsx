@@ -27,27 +27,27 @@ export function AuthLayout({
   children,
 }: AuthLayoutProps) {
   return (
-    <div className="grid min-h-screen lg:grid-cols-12">
-      <div className="flex flex-col justify-between bg-white px-6 py-8 sm:px-12 lg:col-span-6 lg:px-16">
+    <div className="grid min-h-screen bg-[#09090b] text-zinc-100 lg:grid-cols-12">
+      <div className="flex flex-col justify-between bg-[#09090b] px-6 py-8 sm:px-12 lg:col-span-6 lg:px-16">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link to="/" className="flex items-center gap-2.5 text-neutral-950">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-950 text-white shadow-sm">
-              <Car className="h-5 w-5" />
+          <Link to="/" className="flex items-center gap-2.5 text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FACC15] text-zinc-950">
+              <Car className="h-4 w-4" />
             </span>
-            <span className="text-xl font-bold tracking-tight">Rydr</span>
+            <span className="text-base font-bold uppercase tracking-[0.24em]">Rydr</span>
           </Link>
 
-          <div className="flex items-center gap-1 rounded-full bg-neutral-100 p-1">
+          <div className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1">
             {PORTAL_LINKS.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    "rounded-full px-3 py-1 text-xs font-medium transition-all",
+                    "rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider transition-all",
                     isActive
-                      ? "bg-neutral-950 text-white shadow-xs"
-                      : "text-neutral-600 hover:text-neutral-950"
+                      ? "bg-[#FACC15] text-zinc-950 shadow-xs"
+                      : "text-zinc-400 hover:text-white"
                   )
                 }
               >
@@ -58,17 +58,17 @@ export function AuthLayout({
         </div>
 
         <div className="mx-auto my-10 w-full max-w-md">
-          <span className="inline-block rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-600">
+          <span className="inline-block rounded-full border border-yellow-400/30 bg-yellow-400/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#FACC15]">
             {portalLabel}
           </span>
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-neutral-950 sm:text-4xl">
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
             {title}
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-neutral-500">{subtitle}</p>
+          <p className="mt-2 text-sm leading-relaxed text-zinc-400">{subtitle}</p>
           <div className="mt-8">{children}</div>
         </div>
 
-        <p className="text-xs text-neutral-400">
+        <p className="text-xs text-zinc-500">
           &copy; {new Date().getFullYear()} Rydr Mobility. All rights reserved.
         </p>
       </div>

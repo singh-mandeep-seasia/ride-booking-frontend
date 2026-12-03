@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { GlobalLoadingOverlay } from "@/components/common/GlobalLoadingOverlay";
+import { HelpChatbot } from "@/components/common/HelpChatbot";
 import { ToastContainer } from "@/components/common/ToastContainer";
 import { CustomerLayout } from "@/layouts/CustomerLayout";
 import { AdminLayout } from "@/layouts/AdminLayout";
@@ -38,6 +39,7 @@ import { RiderDashboardPage } from "@/pages/rider/RiderDashboardPage";
 import { RiderDocumentsPage } from "@/pages/rider/RiderDocumentsPage";
 import { RiderEarningsPage } from "@/pages/rider/RiderEarningsPage";
 import { RiderHistoryPage } from "@/pages/rider/RiderHistoryPage";
+import { RiderLoyaltyPage } from "@/pages/rider/RiderLoyaltyPage";
 import { RiderNotificationsPage } from "@/pages/rider/RiderNotificationsPage";
 import { RiderProfilePage } from "@/pages/rider/RiderProfilePage";
 import { RiderRequestsPage } from "@/pages/rider/RiderRequestsPage";
@@ -91,6 +93,7 @@ export default function App() {
                 <Route path="/rider/requests" element={<RiderRequestsPage />} />
                 <Route path="/rider/active-ride" element={<RiderActiveRidePage />} />
                 <Route path="/rider/earnings" element={<RiderEarningsPage />} />
+                <Route path="/rider/rewards" element={<RiderLoyaltyPage />} />
                 <Route path="/rider/history" element={<RiderHistoryPage />} />
                 <Route path="/rider/vehicles" element={<RiderVehiclesPage />} />
                 <Route path="/rider/documents" element={<RiderDocumentsPage />} />
@@ -124,6 +127,7 @@ export default function App() {
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        <HelpChatbot />
         <GlobalLoadingOverlay />
         <ToastContainer />
       </BrowserRouter>

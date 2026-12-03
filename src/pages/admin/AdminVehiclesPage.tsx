@@ -71,7 +71,7 @@ export function AdminVehiclesPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Fleet &amp; Vehicle Categories</h1>
-        <p className="text-sm text-neutral-500">Manage registered fleet vehicles and pricing tiers.</p>
+        <p className="text-sm text-zinc-400">Manage registered fleet vehicles and pricing tiers.</p>
       </div>
 
       {categories.length > 0 && (
@@ -81,7 +81,7 @@ export function AdminVehiclesPage() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">{cat.name}</CardTitle>
               </CardHeader>
-              <CardContent className="text-xs text-neutral-500">
+              <CardContent className="text-xs text-zinc-400">
                 Base fare: {formatCurrency(cat.base_fare)} &bull; Per km:{" "}
                 {formatCurrency(cat.per_km_rate)}
               </CardContent>

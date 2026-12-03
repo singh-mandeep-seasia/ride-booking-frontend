@@ -74,7 +74,7 @@ export function AdminPaymentsPage() {
     {
       key: "date",
       header: "Date",
-      render: (r) => <span className="text-xs text-neutral-500">{formatDate(r.created_at)}</span>,
+      render: (r) => <span className="text-xs text-zinc-400">{formatDate(r.created_at)}</span>,
     },
     {
       key: "actions",
@@ -92,7 +92,7 @@ export function AdminPaymentsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Payments &amp; Refunds</h1>
-        <p className="text-sm text-neutral-500">Review platform transactions and process refunds.</p>
+        <p className="text-sm text-zinc-400">Review platform transactions and process refunds.</p>
       </div>
 
       {error ? (

@@ -95,7 +95,7 @@ export const BOOKING_STATUS_LABELS: Record<string, string> = {
 };
 
 export const ROLE_HOME_ROUTES = {
-  customer: "/customer/dashboard",
+  customer: "/customer/book-ride",
   rider: "/rider/dashboard",
   admin: "/admin/dashboard",
 } as const;

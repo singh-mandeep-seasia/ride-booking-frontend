@@ -10,8 +10,8 @@ export function LoadingSpinner({
 }) {
   return (
     <div className={cn("flex flex-col items-center justify-center gap-3 py-12", className)}>
-      <Loader2 className="h-7 w-7 animate-spin text-neutral-950" />
-      <p className="text-sm text-neutral-500">{label}</p>
+      <Loader2 className="h-7 w-7 animate-spin text-white" />
+      <p className="text-sm text-zinc-400">{label}</p>
     </div>
   );
 }

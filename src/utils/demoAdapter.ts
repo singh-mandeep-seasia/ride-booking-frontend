@@ -19,45 +19,84 @@ import type {
   VehicleCategory,
 } from "@/types";
 
+const DEMO_USER_PROFILE_KEY = "rydr_demo_user_profile";
+
+export interface DemoUserDetails {
+  full_name: string;
+  phone: string;
+  email?: string;
+}
+
+export function getStoredDemoProfile(): DemoUserDetails {
+  try {
+    const raw = localStorage.getItem(DEMO_USER_PROFILE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<DemoUserDetails>;
+      return {
+        full_name: parsed.full_name?.trim() || "",
+        phone: parsed.phone?.trim() || "",
+        email: parsed.email?.trim() || "",
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return { full_name: "", phone: "", email: "" };
+}
+
+export function setStoredDemoProfile(details: DemoUserDetails): void {
+  try {
+    localStorage.setItem(
+      DEMO_USER_PROFILE_KEY,
+      JSON.stringify({
+        full_name: details.full_name.trim(),
+        phone: details.phone.trim(),
+        email: details.email?.trim() || "",
+      })
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function isDemoSession(): boolean {
   const token = useAuthStore.getState().accessToken;
   return Boolean(token && token.startsWith("demo-access-"));
 }
 
-export function getDemoUser(role: UserRole): User {
-  if (role === "rider") {
-    return {
-      id: "demo-driver-1",
-      email: "driver@rydr.demo",
-      phone: "+91 98765 43210",
-      full_name: "Vikram Singh",
-      role: "rider",
-      is_email_verified: true,
-      is_phone_verified: true,
-      created_at: "2026-01-15T09:30:00Z",
-    };
+export function getDemoUser(role: UserRole, details?: DemoUserDetails): User {
+  const stored = getStoredDemoProfile();
+  const resolvedName =
+    details?.full_name?.trim() ||
+    stored.full_name ||
+    (role === "rider" ? "Demo Driver" : role === "admin" ? "Demo Ops" : "Guest Rider");
+  const resolvedPhone = details?.phone?.trim() || stored.phone || "";
+  const resolvedEmail =
+    details?.email?.trim() ||
+    stored.email ||
+    (role === "rider"
+      ? "driver@rydr.demo"
+      : role === "admin"
+        ? "ops@rydr.demo"
+        : "guest@rydr.demo");
+
+  if (details?.full_name?.trim() || details?.phone?.trim()) {
+    setStoredDemoProfile({
+      full_name: resolvedName,
+      phone: resolvedPhone,
+      email: resolvedEmail,
+    });
   }
-  if (role === "admin") {
-    return {
-      id: "demo-admin-1",
-      email: "ops@rydr.demo",
-      phone: "+91 98100 00001",
-      full_name: "Ananya Mehta",
-      role: "admin",
-      is_email_verified: true,
-      is_phone_verified: true,
-      created_at: "2025-11-01T08:00:00Z",
-    };
-  }
+
   return {
-    id: "demo-customer-1",
-    email: "passenger@rydr.demo",
-    phone: "+91 98765 12345",
-    full_name: "Aarav Sharma",
-    role: "customer",
-    is_email_verified: true,
-    is_phone_verified: true,
-    created_at: "2026-02-10T11:15:00Z",
+    id: `demo-${role}-1`,
+    email: resolvedEmail,
+    phone: resolvedPhone,
+    full_name: resolvedName,
+    role,
+    is_email_verified: false,
+    is_phone_verified: false,
+    created_at: new Date().toISOString(),
   };
 }
 

@@ -60,7 +60,7 @@ export function AdminSettingsPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Platform Settings</h1>
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-zinc-400">
           Configure fare pricing, cancellation rules, and driver commission rates.
         </p>
       </div>

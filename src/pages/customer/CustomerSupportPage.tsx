@@ -84,7 +84,7 @@ export function CustomerSupportPage() {
                 <select
                   id="priority"
                   {...register("priority")}
-                  className="h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm"
+                  className="h-11 w-full rounded-lg border border-white/10 bg-[#111318] px-3 text-sm text-zinc-100 focus:border-[#FACC15] focus:outline-none"
                 >
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
@@ -98,7 +98,7 @@ export function CustomerSupportPage() {
                   rows={4}
                   placeholder="Describe what happened..."
                   {...register("description")}
-                  className="w-full rounded-lg border border-neutral-200 bg-white p-3 text-sm focus:border-neutral-950 focus:outline-none"
+                  className="w-full rounded-lg border border-white/10 bg-[#111318] p-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#FACC15] focus:outline-none"
                 />
                 {errors.description && (
                   <p className="text-xs text-red-600">{errors.description.message}</p>
@@ -128,14 +128,14 @@ export function CustomerSupportPage() {
                 description="Need help with a trip or payment? Submit a ticket on the left."
               />
             ) : (
-              <div className="divide-y divide-neutral-100">
+              <div className="divide-y divide-white/10">
                 {tickets.map((t) => (
                   <div key={t.id} className="py-4">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-semibold text-neutral-950">{t.subject}</p>
+                      <p className="font-semibold text-white">{t.subject}</p>
                       <StatusBadge status={t.status} />
                     </div>
-                    <p className="mt-1 text-sm text-neutral-600">{t.description}</p>
+                    <p className="mt-1 text-sm text-zinc-400">{t.description}</p>
                     <p className="mt-1.5 text-xs text-neutral-400">{formatDate(t.created_at)}</p>
                   </div>
                 ))}

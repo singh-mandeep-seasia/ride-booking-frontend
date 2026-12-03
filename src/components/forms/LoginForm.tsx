@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { loginSchema, type LoginFormValues } from "@/schemas/auth.schema";
 import type { UserRole } from "@/types";
 import { cn } from "@/utils/cn";
+import { getStoredDemoProfile } from "@/utils/demoAdapter";
 
 interface LoginFormProps {
   role: UserRole;
@@ -34,6 +35,10 @@ export function LoginForm({
 }: LoginFormProps) {
   const { login, loginDemo, isLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [demoPromptOpen, setDemoPromptOpen] = useState(false);
+  const [demoName, setDemoName] = useState(() => getStoredDemoProfile().full_name);
+  const [demoPhone, setDemoPhone] = useState(() => getStoredDemoProfile().phone);
+  const [demoEmail, setDemoEmail] = useState(() => getStoredDemoProfile().email ?? "");
 
   const {
     register,
@@ -78,7 +83,7 @@ export function LoginForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-      <div className="grid grid-cols-2 rounded-lg bg-neutral-100 p-1" role="tablist" aria-label="Sign in method">
+      <div className="grid grid-cols-2 rounded-lg border border-white/10 bg-white/[0.04] p-1" role="tablist" aria-label="Sign in method">
         {(["email", "phone"] as const).map((option) => (
           <button
             key={option}
@@ -87,10 +92,10 @@ export function LoginForm({
             aria-selected={mode === option}
             onClick={() => handleModeChange(option)}
             className={cn(
-              "rounded-md py-1.5 text-xs font-medium capitalize transition-colors",
+              "rounded-md py-1.5 text-xs font-semibold capitalize transition-colors cursor-pointer",
               mode === option
-                ? "bg-white text-neutral-950 shadow-sm"
-                : "text-neutral-500 hover:text-neutral-800"
+                ? "bg-[#FACC15] text-zinc-950 shadow-sm"
+                : "text-zinc-400 hover:text-white"
             )}
           >
             {option}
@@ -188,24 +193,85 @@ export function LoginForm({
 
       <div className="relative py-2">
         <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-neutral-200" />
+          <span className="w-full border-t border-white/10" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-white px-2 text-neutral-400">Or preview without backend</span>
+          <span className="bg-[#09090b] px-2 text-zinc-400">Or preview without backend</span>
         </div>
       </div>
 
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className="w-full border-neutral-300 bg-neutral-50 hover:bg-neutral-100"
-        disabled={isLoading}
-        onClick={() => loginDemo(role)}
-      >
-        <Sparkles className="h-4 w-4 text-neutral-900" />
-        {demoLabel}
-      </Button>
+      {demoPromptOpen ? (
+        <div className="space-y-3 rounded-xl border border-yellow-400/30 bg-yellow-400/10 p-4">
+          <div className="space-y-1">
+            <p className="text-xs font-semibold text-white">
+              Preview in Demo Mode
+            </p>
+            <p className="text-[11px] text-zinc-300">
+              Enter your details to preview the app. Booking a ride requires signing up.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Input
+              id="demo_name"
+              value={demoName}
+              onChange={(e) => setDemoName(e.target.value)}
+              placeholder="Full name *"
+              className="bg-white"
+              autoFocus
+            />
+            <Input
+              id="demo_phone"
+              type="tel"
+              value={demoPhone}
+              onChange={(e) => setDemoPhone(e.target.value)}
+              placeholder="Phone number *"
+              className="bg-white"
+            />
+            <Input
+              id="demo_email"
+              type="email"
+              value={demoEmail}
+              onChange={(e) => setDemoEmail(e.target.value)}
+              placeholder="Email address (optional)"
+              className="bg-white"
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setDemoPromptOpen(false)}
+              className="text-xs text-zinc-400 hover:text-white"
+            >
+              Cancel
+            </button>
+            <Button
+              type="button"
+              disabled={!demoName.trim() || !demoPhone.trim() || isLoading}
+              onClick={() =>
+                loginDemo(role, {
+                  full_name: demoName.trim(),
+                  phone: demoPhone.trim(),
+                  email: demoEmail.trim() || undefined,
+                })
+              }
+            >
+              Continue Demo
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="w-full"
+          disabled={isLoading}
+          onClick={() => setDemoPromptOpen(true)}
+        >
+          <Sparkles className="h-4 w-4 text-[#FACC15]" />
+          {demoLabel}
+        </Button>
+      )}
 
       {footer}
     </form>

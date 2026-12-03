@@ -30,10 +30,10 @@ export function CustomerDashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-neutral-950">
+          <h1 className="text-2xl font-bold tracking-tight text-white">
             Welcome back, {user?.full_name || "Rider"}
           </h1>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-zinc-400">
             Manage your upcoming trips, saved places, and ride history.
           </p>
         </div>
@@ -48,33 +48,33 @@ export function CustomerDashboardPage() {
         <Card>
           <CardContent className="flex items-center justify-between p-5">
             <div>
-              <p className="text-xs font-medium text-neutral-500">Total Trips</p>
+              <p className="text-xs font-medium text-zinc-400">Total Trips</p>
               <p className="mt-1 text-2xl font-bold">{bookings.length}</p>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100">
-              <Car className="h-5 w-5 text-neutral-900" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.06]">
+              <Car className="h-5 w-5 text-zinc-100" />
             </div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="flex items-center justify-between p-5">
             <div>
-              <p className="text-xs font-medium text-neutral-500">Saved Places</p>
+              <p className="text-xs font-medium text-zinc-400">Saved Places</p>
               <p className="mt-1 text-2xl font-bold">{addresses.length}</p>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100">
-              <MapPin className="h-5 w-5 text-neutral-900" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.06]">
+              <MapPin className="h-5 w-5 text-zinc-100" />
             </div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="flex items-center justify-between p-5">
             <div>
-              <p className="text-xs font-medium text-neutral-500">Unread Alerts</p>
+              <p className="text-xs font-medium text-zinc-400">Unread Alerts</p>
               <p className="mt-1 text-2xl font-bold">{unreadCount}</p>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100">
-              <Bell className="h-5 w-5 text-neutral-900" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.06]">
+              <Bell className="h-5 w-5 text-zinc-100" />
             </div>
           </CardContent>
         </Card>
@@ -82,7 +82,7 @@ export function CustomerDashboardPage() {
 
       {/* Active Ride */}
       {activeRide && (
-        <Card className="border-neutral-950 bg-neutral-950 text-white">
+        <Card className="border-neutral-950 bg-[#161922] text-white">
           <CardContent className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
@@ -115,7 +115,7 @@ export function CustomerDashboardPage() {
           <CardTitle>Recent Rides</CardTitle>
           <Link
             to="/customer/my-rides"
-            className="text-sm font-medium text-neutral-600 hover:text-neutral-950"
+            className="text-sm font-medium text-zinc-400 hover:text-[#FACC15]"
           >
             View all
           </Link>
@@ -134,22 +134,22 @@ export function CustomerDashboardPage() {
               onAction={() => navigate("/customer/book-ride")}
             />
           ) : (
-            <div className="divide-y divide-neutral-100">
+            <div className="divide-y divide-white/10">
               {recentRides.map((ride) => (
                 <Link
                   key={ride.id}
                   to={`/customer/ride/${ride.id}`}
-                  className="flex flex-col justify-between gap-3 py-4 transition-colors hover:bg-neutral-50 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 py-4 transition-colors hover:bg-white/[0.05] sm:flex-row sm:items-center"
                 >
                   <div className="space-y-1">
-                    <p className="text-sm font-semibold text-neutral-950">
+                    <p className="text-sm font-semibold text-white">
                       {ride.pickup_address} &rarr; {ride.dropoff_address}
                     </p>
-                    <p className="text-xs text-neutral-500">{formatDate(ride.created_at)}</p>
+                    <p className="text-xs text-zinc-400">{formatDate(ride.created_at)}</p>
                   </div>
                   <div className="flex items-center gap-3">
                     <StatusBadge status={ride.status} />
-                    <span className="text-sm font-semibold text-neutral-950">
+                    <span className="text-sm font-semibold text-white">
                       {formatCurrency(ride.final_fare ?? ride.estimated_fare)}
                     </span>
                   </div>
@@ -165,10 +165,10 @@ export function CustomerDashboardPage() {
         <Card>
           <CardContent className="flex items-center justify-between p-5">
             <div className="flex items-center gap-3">
-              <CreditCard className="h-5 w-5 text-neutral-700" />
+              <CreditCard className="h-5 w-5 text-zinc-300" />
               <div>
                 <p className="text-sm font-semibold">Payment History</p>
-                <p className="text-xs text-neutral-500">View receipts &amp; refunds</p>
+                <p className="text-xs text-zinc-400">View receipts &amp; refunds</p>
               </div>
             </div>
             <Button variant="outline" size="sm" asChild>
@@ -179,10 +179,10 @@ export function CustomerDashboardPage() {
         <Card>
           <CardContent className="flex items-center justify-between p-5">
             <div className="flex items-center gap-3">
-              <MapPin className="h-5 w-5 text-neutral-700" />
+              <MapPin className="h-5 w-5 text-zinc-300" />
               <div>
                 <p className="text-sm font-semibold">Saved Addresses</p>
-                <p className="text-xs text-neutral-500">Manage Home &amp; Work shortcuts</p>
+                <p className="text-xs text-zinc-400">Manage Home &amp; Work shortcuts</p>
               </div>
             </div>
             <Button variant="outline" size="sm" asChild>

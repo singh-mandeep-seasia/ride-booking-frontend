@@ -73,7 +73,7 @@ export function AdminDriverDetailPage() {
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle>{driver.full_name || driver.user?.full_name || "Driver Profile"}</CardTitle>
-            <p className="mt-1 text-sm text-neutral-500">
+            <p className="mt-1 text-sm text-zinc-400">
               {driver.email || driver.user?.email} &bull; {driver.phone || driver.user?.phone}
             </p>
           </div>
@@ -81,16 +81,16 @@ export function AdminDriverDetailPage() {
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl bg-neutral-50 p-4">
-              <p className="text-xs text-neutral-500">Licence Number</p>
+            <div className="rounded-xl bg-white/[0.04] p-4">
+              <p className="text-xs text-zinc-400">Licence Number</p>
               <p className="mt-1 font-mono font-semibold">{driver.license_number || "—"}</p>
             </div>
-            <div className="rounded-xl bg-neutral-50 p-4">
-              <p className="text-xs text-neutral-500">Rating</p>
+            <div className="rounded-xl bg-white/[0.04] p-4">
+              <p className="text-xs text-zinc-400">Rating</p>
               <p className="mt-1 font-semibold">{driver.rating?.toFixed(1) ?? "5.0"}</p>
             </div>
-            <div className="rounded-xl bg-neutral-50 p-4">
-              <p className="text-xs text-neutral-500">Total Rides</p>
+            <div className="rounded-xl bg-white/[0.04] p-4">
+              <p className="text-xs text-zinc-400">Total Rides</p>
               <p className="mt-1 font-semibold">{driver.total_rides ?? 0}</p>
             </div>
           </div>
@@ -98,13 +98,13 @@ export function AdminDriverDetailPage() {
           <div>
             <h3 className="mb-3 font-semibold">Submitted Documents</h3>
             {!driver.documents?.length ? (
-              <p className="text-sm text-neutral-500">No documents uploaded yet.</p>
+              <p className="text-sm text-zinc-400">No documents uploaded yet.</p>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {driver.documents.map((doc) => (
                   <div
                     key={doc.id}
-                    className="flex items-center justify-between rounded-xl border border-neutral-200 p-4"
+                    className="flex items-center justify-between rounded-xl border border-white/10 p-4"
                   >
                     <div>
                       <p className="text-sm font-semibold capitalize">
@@ -128,7 +128,7 @@ export function AdminDriverDetailPage() {
             )}
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-neutral-200 pt-5 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-3 border-t border-white/10 pt-5 sm:flex-row sm:items-center">
             <Button
               disabled={acting}
               onClick={() => void handleVerify("approved")}

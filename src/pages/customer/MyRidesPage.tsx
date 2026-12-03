@@ -23,7 +23,7 @@ export function MyRidesPage() {
         !q ||
         b.pickup_address.toLowerCase().includes(q) ||
         b.dropoff_address.toLowerCase().includes(q) ||
-        b.id.toLowerCase().includes(q);
+        String(b.id).toLowerCase().includes(q);
       return matchesStatus && matchesSearch;
     });
   }, [bookings, search, statusFilter]);
@@ -31,8 +31,8 @@ export function MyRidesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">My Rides</h1>
-        <p className="text-sm text-neutral-500">View your active, upcoming, and past trips.</p>
+        <h1 className="text-2xl font-bold tracking-tight text-white">My Rides</h1>
+        <p className="text-sm text-zinc-400">View your active, upcoming, and past trips.</p>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -45,7 +45,7 @@ export function MyRidesPage() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-11 rounded-lg border border-neutral-200 bg-white px-3 text-sm"
+          className="h-11 rounded-lg border border-white/15 bg-[#12141a] px-3 text-sm text-white outline-none focus:border-[#FACC15]"
         >
           <option value="all">All statuses</option>
           <option value="in_progress">On Trip</option>
@@ -80,18 +80,18 @@ export function MyRidesPage() {
                     <StatusBadge status={ride.status} />
                     <span className="text-xs text-neutral-400">{formatDate(ride.created_at)}</span>
                   </div>
-                  <p className="text-base font-semibold text-neutral-950">
+                  <p className="text-base font-semibold text-white">
                     {ride.pickup_address} &rarr; {ride.dropoff_address}
                   </p>
                   {ride.driver && (
-                    <p className="text-xs text-neutral-500">Driver: {ride.driver.full_name}</p>
+                    <p className="text-xs text-zinc-400">Driver: {ride.driver.full_name}</p>
                   )}
                 </div>
                 <div className="text-left sm:text-right">
-                  <p className="text-lg font-bold text-neutral-950">
+                  <p className="text-lg font-bold text-white">
                     {formatCurrency(ride.final_fare ?? ride.estimated_fare)}
                   </p>
-                  <p className="text-xs text-neutral-500">
+                  <p className="text-xs text-zinc-400">
                     {ride.vehicle_category_name || "Standard Ride"}
                   </p>
                 </div>

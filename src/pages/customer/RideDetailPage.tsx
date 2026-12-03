@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Phone, Star } from "lucide-react";
+import { Clock, Phone, Star } from "lucide-react";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { ErrorState } from "@/components/common/ErrorState";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -17,6 +17,11 @@ import type { Booking } from "@/types";
 import { setStoredCustomerActiveBooking } from "@/utils/customerActiveBooking";
 import { handleAppError } from "@/utils/errorHandler";
 import { formatCurrency, formatDistance, formatDuration } from "@/utils/formatters";
+import {
+  AUTO_CANCEL_MINUTES,
+  formatCountdown,
+  getAutoCancelRemainingMs,
+} from "@/utils/rideAutoCancel";
 
 const ACTIVE_STATUSES = ["pending", "searching", "accepted", "driver_assigned", "arrived", "in_progress"];
 
@@ -29,9 +34,12 @@ export function RideDetailPage() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"cash" | "wallet">("cash");
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [rated, setRated] = useState(false);
+  const [autoCancelMs, setAutoCancelMs] = useState<number | null>(null);
+  const autoCancelledRef = useRef(false);
 
   const loadBooking = useCallback(async () => {
     if (!id) return;
@@ -101,6 +109,49 @@ export function RideDetailPage() {
     return () => clearInterval(interval);
   }, [id, bookingStatus]);
 
+  // Auto-cancel if driver does not start the ride within 30 minutes
+  useEffect(() => {
+    const initial = getAutoCancelRemainingMs(booking);
+    setAutoCancelMs(initial);
+    if (initial === null || !id || !booking) return;
+
+    const triggerAutoCancel = async () => {
+      if (autoCancelledRef.current) return;
+      autoCancelledRef.current = true;
+      try {
+        const res = await bookingService.cancel(
+          id,
+          `Auto-cancelled: driver did not start the ride within ${AUTO_CANCEL_MINUTES} minutes`,
+        );
+        setBooking(res.data);
+      } catch {
+        setBooking((prev) => (prev ? { ...prev, status: "cancelled" } : prev));
+      } finally {
+        setStoredCustomerActiveBooking(null);
+        toast.warning(
+          "Ride auto-cancelled",
+          `Driver did not start the ride within ${AUTO_CANCEL_MINUTES} minutes.`,
+        );
+      }
+    };
+
+    if (initial <= 0) {
+      void triggerAutoCancel();
+      return;
+    }
+
+    const timer = setInterval(() => {
+      const next = getAutoCancelRemainingMs(booking);
+      setAutoCancelMs(next);
+      if (next !== null && next <= 0) {
+        clearInterval(timer);
+        void triggerAutoCancel();
+      }
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [booking, id]);
+
   const handleCancelRide = async () => {
     if (!id) return;
     setCancelling(true);
@@ -124,6 +175,7 @@ export function RideDetailPage() {
       const orderRes = await paymentService.createOrder({
         booking_id: booking.id,
         amount: booking.final_fare ?? booking.estimated_fare,
+        method: paymentMethod,
       });
       await paymentService.verify({
         booking_id: booking.id,
@@ -169,50 +221,64 @@ export function RideDetailPage() {
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <div>
-              <p className="text-xs text-neutral-500">Pickup</p>
-              <p className="font-medium text-neutral-950">{booking.pickup_address}</p>
+              <p className="text-xs uppercase tracking-wider text-zinc-400">Pickup</p>
+              <p className="mt-0.5 font-medium text-white">{booking.pickup_address}</p>
             </div>
             <div>
-              <p className="text-xs text-neutral-500">Destination</p>
-              <p className="font-medium text-neutral-950">{booking.dropoff_address}</p>
+              <p className="text-xs uppercase tracking-wider text-zinc-400">Destination</p>
+              <p className="mt-0.5 font-medium text-white">{booking.dropoff_address}</p>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 rounded-xl bg-neutral-50 p-3">
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-white/[0.04] p-3">
               <div>
-                <p className="text-xs text-neutral-500">Fare</p>
-                <p className="font-bold">
+                <p className="text-xs text-zinc-400">Fare</p>
+                <p className="font-bold text-white">
                   {formatCurrency(booking.final_fare ?? booking.estimated_fare)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-neutral-500">Distance</p>
-                <p className="font-semibold">{formatDistance(booking.distance_km)}</p>
+                <p className="text-xs text-zinc-400">Distance</p>
+                <p className="font-semibold text-white">{formatDistance(booking.distance_km)}</p>
               </div>
               <div>
-                <p className="text-xs text-neutral-500">Duration</p>
-                <p className="font-semibold">{formatDuration(booking.duration_minutes)}</p>
+                <p className="text-xs text-zinc-400">Duration</p>
+                <p className="font-semibold text-white">{formatDuration(booking.duration_minutes)}</p>
               </div>
             </div>
 
+            {autoCancelMs !== null && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-[#FACC15]/35 bg-[#FACC15]/10 p-3.5 text-xs text-zinc-200">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#FACC15]" />
+                <div>
+                  <p className="font-semibold text-white">
+                    Auto-cancel in {formatCountdown(autoCancelMs)}
+                  </p>
+                  <p className="mt-0.5 text-zinc-300">
+                    If the driver does not start this ride within {AUTO_CANCEL_MINUTES} minutes, it will be cancelled automatically.
+                  </p>
+                </div>
+              </div>
+            )}
+
             {booking.otp && isActive && (
-              <div className="rounded-xl border border-neutral-200 bg-neutral-950 p-4 text-white">
-                <p className="text-xs text-neutral-300">Share OTP with driver to start ride</p>
-                <p className="mt-1 text-2xl font-bold tracking-widest">{booking.otp}</p>
+              <div className="rounded-xl border border-white/15 bg-black/50 p-4 text-white">
+                <p className="text-xs text-zinc-400">Share OTP with driver to start ride</p>
+                <p className="mt-1 text-2xl font-bold tracking-widest text-[#FACC15]">{booking.otp}</p>
               </div>
             )}
 
             {booking.driver && (
-              <div className="flex items-center justify-between rounded-xl border border-neutral-200 p-4">
+              <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] p-4">
                 <div>
-                  <p className="font-semibold text-neutral-950">{booking.driver.full_name}</p>
-                  <p className="text-xs text-neutral-500">
+                  <p className="font-semibold text-white">{booking.driver.full_name}</p>
+                  <p className="text-xs text-zinc-400">
                     {booking.driver.vehicle
                       ? `${booking.driver.vehicle.make} ${booking.driver.vehicle.model} • ${booking.driver.vehicle.license_plate}`
                       : "Verified Driver"}
                   </p>
                   {booking.driver.rating && (
-                    <p className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-600">
-                      <Star className="h-3.5 w-3.5 fill-amber-500" />
+                    <p className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-400">
+                      <Star className="h-3.5 w-3.5 fill-amber-400" />
                       {booking.driver.rating.toFixed(1)}
                     </p>
                   )}
@@ -234,9 +300,27 @@ export function RideDetailPage() {
                 </Button>
               )}
               {booking.status === "completed" && booking.payment_status !== "paid" && (
-                <Button onClick={() => void handlePayNow()} disabled={paying}>
-                  {paying ? "Processing Payment..." : "Pay for Ride"}
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex rounded-lg border border-white/15 bg-[#09090b] p-1">
+                    {(["cash", "wallet"] as const).map((method) => (
+                      <button
+                        key={method}
+                        type="button"
+                        onClick={() => setPaymentMethod(method)}
+                        className={`cursor-pointer rounded-md px-3 py-1 text-xs font-semibold capitalize transition-colors ${
+                          paymentMethod === method
+                            ? "bg-[#FACC15] text-zinc-950"
+                            : "text-zinc-300 hover:text-white"
+                        }`}
+                      >
+                        {method}
+                      </button>
+                    ))}
+                  </div>
+                  <Button onClick={() => void handlePayNow()} disabled={paying}>
+                    {paying ? "Processing Payment..." : `Pay via ${paymentMethod === "cash" ? "Cash" : "Wallet"}`}
+                  </Button>
+                </div>
               )}
             </div>
           </CardContent>
@@ -255,7 +339,7 @@ export function RideDetailPage() {
                       key={value}
                       type="button"
                       onClick={() => setRating(value)}
-                      className="rounded-lg p-1.5 hover:bg-neutral-100"
+                      className="rounded-lg p-1.5 hover:bg-white/[0.08]"
                     >
                       <Star
                         className={`h-6 w-6 ${

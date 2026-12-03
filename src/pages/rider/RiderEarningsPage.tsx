@@ -54,7 +54,7 @@ export function RiderEarningsPage() {
     {
       key: "date",
       header: "Date",
-      render: (row) => <span className="text-xs text-neutral-500">{formatDate(row.date)}</span>,
+      render: (row) => <span className="text-xs text-zinc-400">{formatDate(row.date)}</span>,
     },
   ];
 
@@ -65,13 +65,13 @@ export function RiderEarningsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Earnings</h1>
-        <p className="text-sm text-neutral-500">Track your daily, weekly, and total payouts.</p>
+        <p className="text-sm text-zinc-400">Track your daily, weekly, and total payouts.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-neutral-500">Today</CardTitle>
+            <CardTitle className="text-xs font-medium text-zinc-400">Today</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">{formatCurrency(earnings?.today)}</p>
@@ -79,7 +79,7 @@ export function RiderEarningsPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-neutral-500">Weekly</CardTitle>
+            <CardTitle className="text-xs font-medium text-zinc-400">Weekly</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">{formatCurrency(earnings?.weekly)}</p>
@@ -87,7 +87,7 @@ export function RiderEarningsPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-neutral-500">Monthly</CardTitle>
+            <CardTitle className="text-xs font-medium text-zinc-400">Monthly</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">{formatCurrency(earnings?.monthly)}</p>
@@ -95,7 +95,7 @@ export function RiderEarningsPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-neutral-500">Total Earned</CardTitle>
+            <CardTitle className="text-xs font-medium text-zinc-400">Total Earned</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">{formatCurrency(earnings?.total)}</p>

@@ -59,15 +59,15 @@ export function CustomerPaymentsPage() {
     {
       key: "date",
       header: "Date",
-      render: (row) => <span className="text-xs text-neutral-500">{formatDate(row.created_at)}</span>,
+      render: (row) => <span className="text-xs text-zinc-400">{formatDate(row.created_at)}</span>,
     },
   ];
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Payments &amp; Receipts</h1>
-        <p className="text-sm text-neutral-500">Review your ride transactions and refund statuses.</p>
+        <h1 className="text-2xl font-bold tracking-tight text-white">Payments &amp; Receipts</h1>
+        <p className="text-sm text-zinc-400">Review your ride transactions and refund statuses.</p>
       </div>
 
       {error ? (

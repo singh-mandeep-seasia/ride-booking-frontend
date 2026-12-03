@@ -62,7 +62,7 @@ export function RiderHistoryPage() {
     {
       key: "date",
       header: "Date",
-      render: (row) => <span className="text-xs text-neutral-500">{formatDate(row.created_at)}</span>,
+      render: (row) => <span className="text-xs text-zinc-400">{formatDate(row.created_at)}</span>,
     },
   ];
 
@@ -70,7 +70,7 @@ export function RiderHistoryPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Ride History</h1>
-        <p className="text-sm text-neutral-500">All past trips you have accepted or completed.</p>
+        <p className="text-sm text-zinc-400">All past trips you have accepted or completed.</p>
       </div>
 
       {error ? (

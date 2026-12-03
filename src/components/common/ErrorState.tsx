@@ -15,8 +15,8 @@ export function ErrorState({
       <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-red-100 text-red-600">
         <AlertCircle className="h-5 w-5" />
       </div>
-      <h3 className="text-base font-semibold text-neutral-950">Unable to load data</h3>
-      <p className="mt-1 max-w-md text-sm text-neutral-600">{message}</p>
+      <h3 className="text-base font-semibold text-white">Unable to load data</h3>
+      <p className="mt-1 max-w-md text-sm text-zinc-400">{message}</p>
       {onRetry && (
         <Button variant="outline" className="mt-4" onClick={onRetry}>
           Try again

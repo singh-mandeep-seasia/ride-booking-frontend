@@ -77,7 +77,7 @@ export function AdminBookingsPage() {
     {
       key: "created",
       header: "Created",
-      render: (r) => <span className="text-xs text-neutral-500">{formatDate(r.created_at)}</span>,
+      render: (r) => <span className="text-xs text-zinc-400">{formatDate(r.created_at)}</span>,
     },
   ];
 
@@ -85,7 +85,7 @@ export function AdminBookingsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Bookings</h1>
-        <p className="text-sm text-neutral-500">Monitor active, completed, and cancelled rides.</p>
+        <p className="text-sm text-zinc-400">Monitor active, completed, and cancelled rides.</p>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -104,7 +104,7 @@ export function AdminBookingsPage() {
             setStatusFilter(e.target.value);
             setPage(1);
           }}
-          className="h-11 rounded-lg border border-neutral-200 bg-white px-3 text-sm"
+          className="h-11 rounded-lg border border-white/15 bg-[#12141a] px-3 text-sm text-white outline-none focus:border-[#FACC15]"
         >
           <option value="all">All statuses</option>
           <option value="in_progress">On Trip</option>

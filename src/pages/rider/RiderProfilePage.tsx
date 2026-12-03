@@ -85,7 +85,7 @@ export function RiderProfilePage() {
                 <AvatarFallback>{(fullName || "DR").slice(0, 2).toUpperCase()}</AvatarFallback>
               </Avatar>
               <div>
-                <p className="font-semibold text-neutral-950">{fullName || "Driver Partner"}</p>
+                <p className="font-semibold text-white">{fullName || "Driver Partner"}</p>
                 <p className="flex items-center gap-1 text-xs text-amber-600">
                   <Star className="h-3.5 w-3.5 fill-amber-500" />
                   {profile?.rating ? profile.rating.toFixed(1) : "5.0"} rating &bull;{" "}
@@ -93,7 +93,7 @@ export function RiderProfilePage() {
                 </p>
               </div>
             </div>
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium hover:bg-neutral-50">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-medium hover:bg-white/[0.05]">
               <Upload className="h-3.5 w-3.5" />
               Photo
               <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />

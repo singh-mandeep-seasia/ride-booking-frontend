@@ -12,8 +12,8 @@ export function AdminLoginPage() {
       imageAlt="Executive city skyline from vehicle interior"
       portalLabel="Admin Access"
     >
-      <div className="mb-6 flex items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3.5 text-xs text-neutral-600">
-        <Shield className="h-4 w-4 shrink-0 text-neutral-900" />
+      <div className="mb-6 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3.5 text-xs text-zinc-400">
+        <Shield className="h-4 w-4 shrink-0 text-zinc-100" />
         <span>Public signup is disabled for operations &amp; admin accounts.</span>
       </div>
 

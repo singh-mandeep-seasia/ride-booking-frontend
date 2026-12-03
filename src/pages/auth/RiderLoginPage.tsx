@@ -19,9 +19,9 @@ export function RiderLoginPage() {
         demoLabel="Continue as Demo Driver"
         forgotPasswordPath="/rider/forgot-password"
         footer={
-          <p className="text-center text-sm text-neutral-500">
+          <p className="text-center text-sm text-zinc-400">
             Want to drive with Rydr?{" "}
-            <Link to="/rider/signup" className="font-semibold text-neutral-950 hover:underline">
+            <Link to="/rider/signup" className="font-semibold text-white hover:underline">
               Apply as a driver
             </Link>
           </p>

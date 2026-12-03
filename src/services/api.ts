@@ -33,7 +33,11 @@ const api = axios.create({
   timeout: 15000,
   adapter: async (config) => {
     if (isDemoSession()) {
-      return handleDemoRequest(config);
+      try {
+        return await defaultAdapter(config);
+      } catch {
+        return handleDemoRequest(config);
+      }
     }
     return defaultAdapter(config);
   },
@@ -84,7 +88,7 @@ api.interceptors.request.use(
     }
 
     const token = useAuthStore.getState().accessToken;
-    if (token && config.headers) {
+    if (token && !token.startsWith("demo-access-") && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;

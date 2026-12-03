@@ -30,13 +30,13 @@ export function GlobalLoadingOverlay() {
       role="status"
       aria-live="polite"
       aria-label="Loading"
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-neutral-950/35 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/60 backdrop-blur-[3px]"
     >
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-neutral-200 bg-white px-7 py-6 shadow-2xl">
-        <Loader2 className="h-8 w-8 animate-spin text-neutral-950" />
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/15 bg-[#111318] px-7 py-6 shadow-2xl">
+        <Loader2 className="h-8 w-8 animate-spin text-[#FACC15]" />
         <div className="text-center">
-          <p className="text-sm font-semibold text-neutral-950">Loading...</p>
-          <p className="mt-0.5 text-xs text-neutral-500">
+          <p className="text-sm font-semibold text-white">Loading...</p>
+          <p className="mt-0.5 text-xs text-zinc-400">
             Waiting for server response
           </p>
         </div>

@@ -99,7 +99,7 @@ export function ForgotPasswordPage() {
           <button
             type="button"
             onClick={() => setStep("reset")}
-            className="w-full text-center text-xs font-medium text-neutral-500 hover:text-neutral-900"
+            className="w-full text-center text-xs font-medium text-zinc-400 hover:text-zinc-100"
           >
             Already have a reset token?
           </button>
@@ -150,8 +150,8 @@ export function ForgotPasswordPage() {
       {step === "done" && (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center">
           <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-600" />
-          <h3 className="mt-3 text-base font-semibold text-neutral-950">Password reset complete</h3>
-          <p className="mt-1 text-sm text-neutral-600">
+          <h3 className="mt-3 text-base font-semibold text-white">Password reset complete</h3>
+          <p className="mt-1 text-sm text-zinc-400">
             Your password has been updated. Return to sign in.
           </p>
         </div>
@@ -160,7 +160,7 @@ export function ForgotPasswordPage() {
       <div className="mt-6">
         <Link
           to={backPath}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-950"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-400 hover:text-[#FACC15]"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to sign in

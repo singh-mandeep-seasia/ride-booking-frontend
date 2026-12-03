@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import L from "leaflet";
-import { Crosshair, Layers, LocateFixed, Navigation } from "lucide-react";
+import { Crosshair, Layers, LocateFixed, Navigation, Snowflake } from "lucide-react";
 import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
 import { cn } from "@/utils/cn";
 import { formatDistance, formatDuration } from "@/utils/formatters";
@@ -119,25 +119,58 @@ function createRouteEtaBubbleIcon(durationMinutes: number): L.DivIcon {
   });
 }
 
+function createUserLocationIcon(): L.DivIcon {
+  return L.divIcon({
+    className: "rydr-div-icon",
+    html: `
+      <div style="position:relative;width:24px;height:24px;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;">
+        <span style="position:absolute;inset:0;border-radius:9999px;background:rgba(250,204,21,0.35);"></span>
+        <span style="width:12px;height:12px;border-radius:9999px;background:#FACC15;border:2.5px solid #09090b;box-shadow:0 2px 8px rgba(0,0,0,0.4);"></span>
+      </div>
+    `,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+  });
+}
+
 interface MapControllerProps {
   points: [number, number][];
   recenterSignal: number;
   userCoords: [number, number] | null;
+  leftPanelOffsetPx?: number;
 }
 
-function MapController({ points, recenterSignal, userCoords }: MapControllerProps) {
+function MapController({
+  points,
+  recenterSignal,
+  userCoords,
+  leftPanelOffsetPx = 0,
+}: MapControllerProps) {
   const map = useMap();
   const pointsKey = points.map((p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`).join("|");
 
   useEffect(() => {
+    const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
+    const padLeft = isDesktop && leftPanelOffsetPx > 0 ? leftPanelOffsetPx : 48;
+
     if (points.length === 1) {
       map.setView(points[0], 14, { animate: true });
+      if (isDesktop && leftPanelOffsetPx > 0) {
+        setTimeout(() => {
+          map.panBy([-leftPanelOffsetPx / 2, 0], { animate: true });
+        }, 120);
+      }
     } else if (points.length >= 2) {
       const bounds = L.latLngBounds(points);
-      map.fitBounds(bounds, { padding: [64, 64], maxZoom: 15, animate: true });
+      map.fitBounds(bounds, {
+        paddingTopLeft: [padLeft, 56],
+        paddingBottomRight: [48, 56],
+        maxZoom: 15,
+        animate: true,
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, pointsKey, recenterSignal]);
+  }, [map, pointsKey, recenterSignal, leftPanelOffsetPx]);
 
   useEffect(() => {
     if (userCoords) {
@@ -158,6 +191,9 @@ export interface RideMapProps {
   durationMinutes?: number;
   pickupEtaMinutes?: number;
   driverHeading?: number;
+  vignette?: boolean;
+  leftPanelOffsetPx?: number;
+  onLocateUser?: (coords: { lat: number; lng: number }) => void;
   className?: string;
 }
 
@@ -188,6 +224,9 @@ export function RideMap({
   durationMinutes,
   pickupEtaMinutes,
   driverHeading = 24,
+  vignette = false,
+  leftPanelOffsetPx = 0,
+  onLocateUser,
   className,
 }: RideMapProps) {
   const [tileMode, setTileMode] = useState<"clean" | "standard">("clean");
@@ -247,11 +286,16 @@ export function RideMap({
     [durationMinutes]
   );
 
+  const userLocationIcon = useMemo(() => createUserLocationIcon(), []);
+
   const handleLocateMe = () => {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setUserCoords([pos.coords.latitude, pos.coords.longitude]);
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setUserCoords([lat, lng]);
+        onLocateUser?.({ lat, lng });
       },
       () => {
         // Ignore geolocation permission denial
@@ -264,7 +308,7 @@ export function RideMap({
   return (
     <div
       className={cn(
-        "relative h-full min-h-[340px] w-full overflow-hidden rounded-3xl border border-neutral-200/90 bg-[#f4f5f7] shadow-sm",
+        "relative isolate h-full min-h-[340px] w-full overflow-hidden rounded-3xl border border-neutral-200/90 bg-[#f4f5f7] shadow-sm",
         className
       )}
     >
@@ -285,7 +329,16 @@ export function RideMap({
           points={points}
           recenterSignal={recenterSignal}
           userCoords={userCoords}
+          leftPanelOffsetPx={leftPanelOffsetPx}
         />
+
+        {userCoords && !pickup && (
+          <Marker position={userCoords} icon={userLocationIcon}>
+            <Popup>
+              <span className="text-xs font-semibold">Your Current Location</span>
+            </Popup>
+          </Marker>
+        )}
 
         {pickup && (
           <Marker position={[pickup.lat, pickup.lng]} icon={pickupMarkerIcon}>
@@ -348,12 +401,24 @@ export function RideMap({
         )}
       </MapContainer>
 
+      {vignette && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[390] bg-[radial-gradient(circle_at_64%_50%,transparent_46%,rgba(9,9,11,0.36)_100%)] shadow-[inset_0_0_96px_rgba(9,9,11,0.28)]"
+        />
+      )}
+
       {/* Floating Route Summary Pill */}
       {(distanceKm !== undefined || durationMinutes !== undefined) && (
-        <div className="pointer-events-none absolute left-4 top-4 z-[400] flex items-center gap-2 rounded-full border border-neutral-200/80 bg-white/95 px-3.5 py-2 text-xs font-semibold text-neutral-900 shadow-md backdrop-blur-md">
-          <Navigation className="h-3.5 w-3.5 text-blue-600" />
+        <div
+          className={cn(
+            "pointer-events-none absolute top-4 z-[400] flex items-center gap-2 rounded-full border border-white/15 bg-[#09090B]/90 px-3.5 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-md",
+            leftPanelOffsetPx > 0 ? "right-16 lg:left-[445px] lg:right-auto" : "left-4"
+          )}
+        >
+          <Navigation className="h-3.5 w-3.5 text-[#FACC15]" />
           <span>{formatDistance(distanceKm)}</span>
-          <span className="text-neutral-300">&bull;</span>
+          <span className="text-zinc-500">&bull;</span>
           <span>{formatDuration(durationMinutes)}</span>
         </div>
       )}
@@ -403,7 +468,15 @@ export function RideMap({
       {/* Legend */}
       {(pickup || dropoff || driver) && (
         <div className="pointer-events-none absolute bottom-3.5 left-3.5 z-[400] flex items-center gap-3 rounded-full border border-neutral-200/80 bg-white/95 px-3.5 py-1.5 text-[11px] font-medium text-neutral-700 shadow-sm backdrop-blur-sm">
-          {pickup && (
+          {userCoords && !pickup && (
+          <Marker position={userCoords} icon={userLocationIcon}>
+            <Popup>
+              <span className="text-xs font-semibold">Your Current Location</span>
+            </Popup>
+          </Marker>
+        )}
+
+        {pickup && (
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-yellow-400 ring-2 ring-neutral-900/20" />
               Pickup
@@ -423,6 +496,15 @@ export function RideMap({
           )}
         </div>
       )}
+
+      {/* Minimal Holiday Season Map Ribbon */}
+      <div className="pointer-events-none absolute bottom-3.5 left-1/2 z-[400] hidden -translate-x-1/2 items-center gap-2 rounded-full border border-yellow-400/30 bg-[#09090b]/85 px-3.5 py-1.5 text-[11px] font-medium tracking-wide text-zinc-200 shadow-lg backdrop-blur-md md:flex">
+        <Snowflake className="h-3 w-3 text-[#FACC15]" />
+        <span className="font-semibold text-[#FACC15]">Holiday Season</span>
+        <span className="text-zinc-500">&bull;</span>
+        <span>Festive Dispatch Active</span>
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+      </div>
     </div>
   );
 }

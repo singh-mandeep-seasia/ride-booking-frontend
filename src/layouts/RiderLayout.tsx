@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import {
+  Award,
   Bell,
   Car,
   FileText,
@@ -9,9 +10,11 @@ import {
   LogOut,
   Navigation,
   Radio,
+  ShieldAlert,
   User,
   Wallet,
 } from "lucide-react";
+import { SafetyComingSoonModal } from "@/components/common/SafetyComingSoonModal";
 import { SignOutModal } from "@/components/common/SignOutModal";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -22,6 +25,7 @@ const RIDER_NAV = [
   { to: "/rider/requests", label: "Requests", icon: Radio },
   { to: "/rider/active-ride", label: "Active", icon: Navigation },
   { to: "/rider/earnings", label: "Earnings", icon: Wallet },
+  { to: "/rider/rewards", label: "Rewards", icon: Award },
   { to: "/rider/history", label: "History", icon: History },
   { to: "/rider/vehicles", label: "Vehicles", icon: Car },
   { to: "/rider/documents", label: "Docs", icon: FileText },
@@ -32,18 +36,19 @@ const RIDER_NAV = [
 export function RiderLayout() {
   const { user } = useAuth();
   const [signOutOpen, setSignOutOpen] = useState(false);
+  const [safetyOpen, setSafetyOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-neutral-50 pb-20 md:pb-8">
-      <header className="sticky top-0 z-30 border-b border-neutral-200 bg-neutral-950 text-white">
+    <div className="min-h-screen bg-[#09090b] pb-20 md:pb-8">
+      <header className="sticky top-0 z-30 border-b border-red-900/30 bg-gradient-to-r from-[#09090B] via-[#1A0709] to-[#09090B] text-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
           <Link to="/rider/dashboard" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-neutral-950">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FACC15] text-zinc-950 shadow-sm shadow-red-600/30">
               <Car className="h-4 w-4" />
             </span>
             <div>
               <span className="text-base font-bold tracking-tight">Rydr</span>
-              <span className="ml-2 rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
+              <span className="ml-2 rounded border border-yellow-400/30 bg-red-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-red-400">
                 Driver
               </span>
             </div>
@@ -56,10 +61,10 @@ export function RiderLayout() {
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    "rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
+                    "rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all",
                     isActive
-                      ? "bg-white text-neutral-950"
-                      : "text-neutral-300 hover:bg-white/10 hover:text-white"
+                      ? "bg-[#FACC15] text-zinc-950 shadow-sm"
+                      : "text-zinc-300 hover:bg-white/10 hover:text-white"
                   )
                 }
               >
@@ -69,6 +74,15 @@ export function RiderLayout() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-full border-red-500/35 bg-red-500/10 text-red-300 hover:border-red-400 hover:bg-red-500/20 hover:text-red-200"
+              onClick={() => setSafetyOpen(true)}
+            >
+              <ShieldAlert className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Safety &amp; SOS</span>
+            </Button>
             <span className="hidden text-xs text-neutral-300 sm:inline">
               {user?.full_name || user?.email}
             </span>
@@ -114,6 +128,11 @@ export function RiderLayout() {
         open={signOutOpen}
         onOpenChange={setSignOutOpen}
         redirectTo="/rider/login"
+      />
+      <SafetyComingSoonModal
+        open={safetyOpen}
+        onOpenChange={setSafetyOpen}
+        defaultPerspective="rider"
       />
     </div>
   );

@@ -43,10 +43,10 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+    <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0e1118]">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-neutral-200 bg-neutral-50 text-xs font-semibold uppercase tracking-wider text-neutral-500">
+          <thead className="border-b border-white/10 bg-white/[0.03] text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
             <tr>
               {columns.map((col) => (
                 <th key={col.key} className={`px-4 py-3.5 ${col.className ?? ""}`}>
@@ -55,19 +55,19 @@ export function DataTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100">
+          <tbody className="divide-y divide-white/5">
             {data.map((row) => (
               <tr
                 key={keyExtractor(row)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={
                   onRowClick
-                    ? "cursor-pointer transition-colors hover:bg-neutral-50"
-                    : "transition-colors hover:bg-neutral-50/60"
+                    ? "cursor-pointer transition-colors hover:bg-white/[0.04]"
+                    : "transition-colors hover:bg-white/[0.02]"
                 }
               >
                 {columns.map((col) => (
-                  <td key={col.key} className={`px-4 py-3.5 text-neutral-800 ${col.className ?? ""}`}>
+                  <td key={col.key} className={`px-4 py-3.5 text-zinc-200 ${col.className ?? ""}`}>
                     {col.render(row)}
                   </td>
                 ))}

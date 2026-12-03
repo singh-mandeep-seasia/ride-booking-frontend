@@ -5,7 +5,7 @@ import { authService, mapBackendUser } from "@/services/auth.service";
 import { useAuthStore } from "@/store/authStore";
 import { toast } from "@/store/toastStore";
 import type { LoginPayload, RegisterPayload, UserRole } from "@/types";
-import { getDemoUser } from "@/utils/demoAdapter";
+import { getDemoUser, type DemoUserDetails } from "@/utils/demoAdapter";
 import { handleAppError } from "@/utils/errorHandler";
 
 export function useAuth() {
@@ -107,8 +107,8 @@ export function useAuth() {
   }, [accessToken, setUser]);
 
   const loginDemo = useCallback(
-    (role: UserRole) => {
-      const demoUser = getDemoUser(role);
+    (role: UserRole, details?: DemoUserDetails) => {
+      const demoUser = getDemoUser(role, details);
       setAuth({
         user: demoUser,
         accessToken: `demo-access-${role}-${Date.now()}`,

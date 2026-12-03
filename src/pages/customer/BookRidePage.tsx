@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, Loader2, MapPin, Navigation, Tag, Users } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Loader2,
+  MapPin,
+  Navigation,
+  Tag,
+  Users,
+} from "lucide-react";
 import vehicleMotoImg from "@/assets/images/vehicle-moto.jpg";
 import vehicleSedanImg from "@/assets/images/vehicle-sedan.jpg";
 import vehicleSuvImg from "@/assets/images/vehicle-suv.jpg";
@@ -14,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { bookingService } from "@/services/booking.service";
 import { locationService } from "@/services/location.service";
 import { vehicleService } from "@/services/vehicle.service";
+import { useAuthStore } from "@/store/authStore";
 import { useBookingStore } from "@/store/bookingStore";
 import { toast } from "@/store/toastStore";
 import type { Booking, FareEstimateResponse, VehicleCategory } from "@/types";
@@ -23,6 +36,7 @@ import {
   isCustomerActiveBookingStatus,
   setStoredCustomerActiveBooking,
 } from "@/utils/customerActiveBooking";
+import { isDemoSession } from "@/utils/demoAdapter";
 import { handleAppError } from "@/utils/errorHandler";
 import {
   formatCurrency,
@@ -30,6 +44,10 @@ import {
   formatDuration,
 } from "@/utils/formatters";
 import { haversineDistanceKm, MAX_RIDE_DISTANCE_KM } from "@/utils/geo";
+import {
+  AUTO_CANCEL_MINUTES,
+  getAutoCancelRemainingMs,
+} from "@/utils/rideAutoCancel";
 
 function getCategoryImage(name: string): string {
   const lower = name.toLowerCase();
@@ -75,6 +93,18 @@ export function BookRidePage() {
   const [calculating, setCalculating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [panelCollapsed, setPanelCollapsed] = useState(false);
+  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
+  const isDemo = isDemoSession();
+
+  const handleRequireSignup = () => {
+    toast.warning(
+      "Account required to book",
+      "Please sign up or log in with a real account to confirm your ride."
+    );
+    useAuthStore.getState().logout();
+    navigate("/customer/signup");
+  };
 
   useEffect(() => {
     setCategoriesLoading(true);
@@ -93,15 +123,45 @@ export function BookRidePage() {
 
     bookingService
       .getAll()
-      .then((res) => {
+      .then(async (res) => {
         const list = Array.isArray(res.data) ? res.data : res.data?.results ?? [];
-        const current = list.find((b) => isCustomerActiveBookingStatus(b.status)) ?? null;
+        const currentUserId = useAuthStore.getState().user?.id;
+        const current =
+          list.find(
+            (b) =>
+              isCustomerActiveBookingStatus(b.status) &&
+              (!currentUserId ||
+                !b.customer_id ||
+                String(b.customer_id) === String(currentUserId))
+          ) ?? null;
+
+        if (current) {
+          const remaining = getAutoCancelRemainingMs(current);
+          if (remaining !== null && remaining <= 0) {
+            try {
+              await bookingService.cancel(
+                current.id,
+                `Auto-cancelled: driver did not start the ride within ${AUTO_CANCEL_MINUTES} minutes`
+              );
+            } catch {
+              // ignore if already cancelled on backend
+            }
+            setActiveBooking(null);
+            setStoredCustomerActiveBooking(null);
+            toast.warning(
+              "Previous ride auto-cancelled",
+              `Booking #${current.id} was not started within ${AUTO_CANCEL_MINUTES} minutes.`
+            );
+            return;
+          }
+        }
+
         setActiveBooking(current);
         setStoredCustomerActiveBooking(current);
         if (current) {
           toast.error(
             "Active ride in progress",
-            "Complete or cancel your current ride before booking another."
+            `Booking #${current.id} (${current.status}) is still active. Complete or cancel it first.`
           );
         }
       })
@@ -113,11 +173,11 @@ export function BookRidePage() {
   const straightLineKm =
     pickup && dropoff
       ? haversineDistanceKm(
-          pickup.latitude,
-          pickup.longitude,
-          dropoff.latitude,
-          dropoff.longitude,
-        )
+        pickup.latitude,
+        pickup.longitude,
+        dropoff.latitude,
+        dropoff.longitude,
+      )
       : null;
 
   const isDistanceExceeded =
@@ -167,25 +227,25 @@ export function BookRidePage() {
         }),
         ...(targetCategories.length > 0
           ? targetCategories.map((cat) =>
-              bookingService.estimate({
-                pickup_latitude: pickup.latitude,
-                pickup_longitude: pickup.longitude,
-                dropoff_latitude: dropoff.latitude,
-                dropoff_longitude: dropoff.longitude,
-                vehicle_category_id: cat.id,
-                coupon_code: couponToUse,
-              })
-            )
+            bookingService.estimate({
+              pickup_latitude: pickup.latitude,
+              pickup_longitude: pickup.longitude,
+              dropoff_latitude: dropoff.latitude,
+              dropoff_longitude: dropoff.longitude,
+              vehicle_category_id: cat.id,
+              coupon_code: couponToUse,
+            })
+          )
           : [
-              bookingService.estimate({
-                pickup_latitude: pickup.latitude,
-                pickup_longitude: pickup.longitude,
-                dropoff_latitude: dropoff.latitude,
-                dropoff_longitude: dropoff.longitude,
-                vehicle_category_id: activeCategory?.id,
-                coupon_code: couponToUse,
-              }),
-            ]),
+            bookingService.estimate({
+              pickup_latitude: pickup.latitude,
+              pickup_longitude: pickup.longitude,
+              dropoff_latitude: dropoff.latitude,
+              dropoff_longitude: dropoff.longitude,
+              vehicle_category_id: activeCategory?.id,
+              coupon_code: couponToUse,
+            }),
+          ]),
       ]);
 
       setRoute(routeRes.data);
@@ -267,6 +327,11 @@ export function BookRidePage() {
   }, [pickup, dropoff, categoriesLoading, categories.length, handleCalculateRouteAndFare]);
 
   const handleConfirmBooking = async () => {
+    if (isDemoSession()) {
+      handleRequireSignup();
+      return;
+    }
+
     if (activeBooking) {
       toast.error(
         "Active ride in progress",
@@ -319,290 +384,504 @@ export function BookRidePage() {
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
-      {/* Left Booking Panel */}
-      <div className="space-y-5 lg:col-span-5">
-        <Card>
-          <CardHeader>
-            <CardTitle>Book a Ride</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-1.5">
-              <Label>Pickup location</Label>
-              <LocationAutocompleteInput
-                value={pickupQuery}
-                onChange={setPickupQuery}
-                onSelect={(loc) => {
-                  setPickup(loc);
-                  setEstimate(null);
-                  setRoute(null);
-                  setCategories((prev) =>
-                    prev.map((c) => ({ ...c, estimated_fare: undefined }))
-                  );
-                }}
-                placeholder="Where should we pick you up?"
-                dotColor="black"
-              />
-            </div>
+    <div className="fixed inset-x-0 top-16 bottom-0 z-10 overflow-hidden bg-zinc-950">
+      {/* Full-Screen Background Map with Vignette */}
+      <div className="absolute inset-0">
+        <RideMap
+          pickup={
+            pickup
+              ? {
+                lat: pickup.latitude,
+                lng: pickup.longitude,
+                label: pickup.label,
+              }
+              : null
+          }
+          dropoff={
+            dropoff
+              ? {
+                lat: dropoff.latitude,
+                lng: dropoff.longitude,
+                label: dropoff.label,
+              }
+              : null
+          }
+          routeCoords={route?.polyline ?? route?.geometry}
+          distanceKm={route?.distance_km}
+          durationMinutes={route?.duration_minutes}
+          vignette
+          leftPanelOffsetPx={panelCollapsed ? 0 : 440}
+          className="h-full w-full rounded-none border-0"
+        />
+      </div>
 
-            <div className="space-y-1.5">
-              <Label>Destination</Label>
-              <LocationAutocompleteInput
-                value={dropoffQuery}
-                onChange={setDropoffQuery}
-                onSelect={(loc) => {
-                  setDropoff(loc);
-                  setEstimate(null);
-                  setRoute(null);
-                  setCategories((prev) =>
-                    prev.map((c) => ({ ...c, estimated_fare: undefined }))
-                  );
-                }}
-                placeholder="Where are you going?"
-                dotColor="emerald"
-              />
-            </div>
-
-            {isDistanceExceeded && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-700">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
-                <span>
-                  Rides are currently available within{" "}
-                  <strong>{MAX_RIDE_DISTANCE_KM} km</strong> only. Please choose a
-                  nearby destination.
-                </span>
-              </div>
-            )}
-
-            <Button
-              type="button"
-              variant="secondary"
-              className="w-full"
-              disabled={calculating || !pickup || !dropoff || isDistanceExceeded}
-              onClick={() => void handleCalculateRouteAndFare()}
-            >
-              {calculating ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Calculating route &amp; fares...
-                </>
-              ) : (
-                <>
-                  <Navigation className="h-4 w-4" />
-                  Get Route &amp; Fare Estimate
-                </>
-              )}
-            </Button>
-
-            {route && (
-              <div className="flex items-center justify-between rounded-xl bg-neutral-100 px-4 py-3 text-sm">
-                <div>
-                  <span className="text-neutral-500">Distance: </span>
-                  <span className="font-semibold">
-                    {formatDistance(route.distance_km)}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-neutral-500">ETA: </span>
-                  <span className="font-semibold">
-                    {formatDuration(route.duration_minutes)}
-                  </span>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Vehicle Selection */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Choose a Vehicle</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {categoriesLoading ? (
-              <div className="space-y-3">
-                {[1, 2, 3].map((n) => (
-                  <div
-                    key={n}
-                    className="flex items-center justify-between rounded-xl border border-neutral-200 p-3.5"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="h-12 w-16 animate-pulse rounded-lg bg-neutral-200" />
-                      <div className="space-y-2">
-                        <div className="h-4 w-24 animate-pulse rounded bg-neutral-200" />
-                        <div className="h-3 w-36 animate-pulse rounded bg-neutral-100" />
-                      </div>
-                    </div>
-                    <div className="h-5 w-14 animate-pulse rounded bg-neutral-200" />
-                  </div>
-                ))}
-              </div>
-            ) : categories.length === 0 ? (
-              <p className="text-sm text-neutral-500">
-                Enter your pickup and destination to view available vehicle
-                options.
+      {/* Floating Booking Modal (Left-Docked so Ride Path Remains Unblocked) */}
+      <div className="pointer-events-none relative z-20 flex h-full items-start p-3 sm:p-5">
+        <div className="rydr-scroll pointer-events-auto flex max-h-full w-full max-w-[405px] flex-col gap-3 overflow-y-auto rounded-2xl border border-white/15 bg-[#0b0e15]/95 p-4 text-zinc-100 shadow-2xl shadow-black/50 backdrop-blur-xl">
+          <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+            <div>
+              <h1 className="text-base font-semibold uppercase tracking-[0.14em] text-white">
+                Book a Ride
+              </h1>
+              <p className="text-[11px] text-zinc-400">
+                Set pickup &amp; destination — route stays visible on map
               </p>
-            ) : (
-              categories.map((cat) => {
-                const isSelected = selectedCategory?.id === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setSelectedCategory(cat)}
-                    className={cn(
-                      "flex w-full items-center justify-between rounded-xl border p-3.5 text-left transition-all",
-                      isSelected
-                        ? "border-neutral-950 bg-neutral-50 ring-1 ring-neutral-950"
-                        : "border-neutral-200 hover:border-neutral-300",
-                    )}
-                  >
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={cat.image_url || getCategoryImage(cat.name)}
-                        alt={cat.name}
-                        className="h-12 w-16 rounded-lg bg-white object-contain p-1"
-                      />
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <p className="font-semibold text-neutral-950">
-                            {cat.name}
-                          </p>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600">
-                            <Users className="h-3 w-3" />
-                            {cat.capacity}
-                          </span>
-                        </div>
-                        <p className="text-xs text-neutral-500">
-                          {cat.eta_minutes
-                            ? `${cat.eta_minutes} min away`
-                            : "Nearby"}
-                          {cat.description ? ` • ${cat.description}` : ""}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      {calculating ? (
-                        <div className="ml-auto h-5 w-16 animate-pulse rounded-md bg-neutral-200" />
-                      ) : cat.estimated_fare !== undefined ? (
-                        <p className="font-bold text-neutral-950">
-                          {formatCurrency(cat.estimated_fare)}
-                        </p>
-                      ) : (
-                        <span className="text-xs font-medium text-neutral-400">
-                          —
+            </div>
+            <button
+              type="button"
+              onClick={() => setPanelCollapsed((prev) => !prev)}
+              aria-label={panelCollapsed ? "Expand booking panel" : "Minimize booking panel"}
+              className="rounded-lg border border-white/15 bg-white/[0.05] p-1.5 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              {panelCollapsed ? (
+                <ChevronDown className="h-4 w-4" />
+              ) : (
+                <ChevronUp className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+
+          {!panelCollapsed && (
+            <div className="flex flex-col">
+              {/* CARD 1: Route (Pickup & Destination) */}
+              {activeStep > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setActiveStep(1)}
+                  className="group relative z-10 mx-2 -mb-2 flex items-center justify-between rounded-t-2xl border border-white/15 bg-[#121621]/95 px-4 py-2.5 text-left shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#171c2b] cursor-pointer"
+                >
+                  <div className="min-w-0 flex-1 pr-2">
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                      1. Route
+                      {route && (
+                        <span className="font-normal text-zinc-500">
+                          &bull; {formatDistance(route.distance_km)} &bull;{" "}
+                          {formatDuration(route.duration_minutes)}
                         </span>
                       )}
                     </div>
-                  </button>
-                );
-              })
-            )}
-
-            {/* Coupon */}
-            <div className="flex gap-2 pt-2">
-              <div className="relative flex-1">
-                <Tag className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-                <Input
-                  value={couponCode}
-                  onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                  placeholder="Promo code"
-                  className="pl-9"
-                />
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!pickup || !dropoff || calculating || isDistanceExceeded}
-                onClick={() => void handleCalculateRouteAndFare(couponCode)}
-              >
-                Apply
-              </Button>
-            </div>
-
-            {(estimate?.discount ?? estimate?.discount_amount) ? (
-              <p className="text-xs font-medium text-emerald-700">
-                Coupon applied: -{formatCurrency(estimate?.discount ?? estimate?.discount_amount ?? 0)}
-              </p>
-            ) : null}
-
-            {activeBooking && (
-              <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-2">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                  <span>
-                    You already have an active booking (
-                    <strong>#{String(activeBooking.id).slice(0, 8)}</strong>).
-                    Complete or cancel it before booking a new ride.
+                    <p className="mt-0.5 truncate text-xs font-semibold text-white">
+                      {pickup?.label || pickupQuery} &rarr; {dropoff?.label || dropoffQuery}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-semibold text-zinc-200 group-hover:border-[#FACC15] group-hover:text-[#FACC15]">
+                    Edit
                   </span>
-                </div>
-                <Button
+                </button>
+              ) : (
+                <Card className="relative z-30 border-white/15 bg-[#10141e] shadow-xl">
+                  <CardContent className="space-y-3.5 p-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#FACC15]">
+                        Step 1 of 3 &bull; Route
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Pickup location</Label>
+                      <LocationAutocompleteInput
+                        value={pickupQuery}
+                        onChange={setPickupQuery}
+                        onSelect={(loc) => {
+                          setPickup(loc);
+                          setEstimate(null);
+                          setRoute(null);
+                          setCategories((prev) =>
+                            prev.map((c) => ({ ...c, estimated_fare: undefined }))
+                          );
+                        }}
+                        placeholder="Where should we pick you up?"
+                        dotColor="black"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label>Destination</Label>
+                      <LocationAutocompleteInput
+                        value={dropoffQuery}
+                        onChange={setDropoffQuery}
+                        onSelect={(loc) => {
+                          setDropoff(loc);
+                          setEstimate(null);
+                          setRoute(null);
+                          setCategories((prev) =>
+                            prev.map((c) => ({ ...c, estimated_fare: undefined }))
+                          );
+                        }}
+                        placeholder="Where are you going?"
+                        dotColor="emerald"
+                      />
+                    </div>
+
+                    {isDistanceExceeded && (
+                      <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-700">
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                        <span>
+                          Rides are currently available within{" "}
+                          <strong>{MAX_RIDE_DISTANCE_KM} km</strong> only. Please choose a
+                          nearby destination.
+                        </span>
+                      </div>
+                    )}
+
+                    {route && (
+                      <div className="flex items-center justify-between rounded-xl bg-zinc-100 px-3.5 py-2.5 text-xs">
+                        <div>
+                          <span className="text-zinc-500">Distance: </span>
+                          <span className="font-semibold text-zinc-950">
+                            {formatDistance(route.distance_km)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-zinc-500">ETA: </span>
+                          <span className="font-semibold text-zinc-950">
+                            {formatDuration(route.duration_minutes)}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    <Button
+                      type="button"
+                      className="w-full"
+                      disabled={calculating || !pickup || !dropoff || isDistanceExceeded}
+                      onClick={async () => {
+                        if (!route) {
+                          await handleCalculateRouteAndFare();
+                        }
+                        setActiveStep(2);
+                      }}
+                    >
+                      {calculating ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Calculating route &amp; fares...
+                        </>
+                      ) : (
+                        <>
+                          <Navigation className="h-4 w-4" />
+                          {route ? "Continue to Vehicles" : "Get Route & Vehicles"}
+                          <ArrowRight className="h-4 w-4" />
+                        </>
+                      )}
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* CARD 2: Choose a Vehicle */}
+              {activeStep === 3 && selectedCategory && (
+                <button
                   type="button"
-                  size="sm"
-                  variant="outline"
-                  className="shrink-0 bg-white"
-                  onClick={() => navigate(`/customer/ride/${activeBooking.id}`)}
+                  onClick={() => setActiveStep(2)}
+                  className="group relative z-20 mx-1 -mb-2 flex items-center justify-between rounded-t-2xl border border-white/15 bg-[#141926]/95 px-4 py-2.5 text-left shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#192030] cursor-pointer"
                 >
-                  View Ride
-                </Button>
-              </div>
-            )}
+                  <div className="min-w-0 flex-1 pr-2">
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                      2. Vehicle
+                    </div>
+                    <p className="mt-0.5 truncate text-xs font-semibold text-white">
+                      {selectedCategory.name} &bull;{" "}
+                      {selectedCategory.estimated_fare !== undefined
+                        ? formatCurrency(selectedCategory.estimated_fare)
+                        : "Fare pending"}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-semibold text-zinc-200 group-hover:border-[#FACC15] group-hover:text-[#FACC15]">
+                    Change
+                  </span>
+                </button>
+              )}
 
-            <Button
-              type="button"
-              size="lg"
-              className="mt-2 w-full"
-              disabled={
-                submitting ||
-                !pickup ||
-                !dropoff ||
-                !selectedCategory ||
-                isDistanceExceeded ||
-                Boolean(activeBooking)
-              }
-              onClick={() => {
-                if (activeBooking) {
-                  toast.error(
-                    "Active ride in progress",
-                    "Complete or cancel your current ride before booking another.",
-                  );
-                  return;
-                }
-                setConfirmModalOpen(true);
-              }}
-            >
-              {activeBooking ? "Active Ride in Progress" : "Confirm & Book Ride"}
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+              {activeStep === 2 && (
+                <Card className="relative z-30 border-white/15 bg-[#10141e] shadow-xl">
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#FACC15]">
+                          Step 2 of 3
+                        </p>
+                        <CardTitle className="text-base text-white">Choose a Vehicle</CardTitle>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setActiveStep(1)}
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        Back
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="rydr-scroll max-h-[300px] space-y-2.5 overflow-y-auto pr-1.5">
+                      {categoriesLoading ? (
+                        <div className="space-y-2.5">
+                          {[1, 2, 3].map((n) => (
+                            <div
+                              key={n}
+                              className="flex items-center justify-between rounded-xl border border-zinc-200 p-3"
+                            >
+                              <div className="flex items-center gap-3">
+                                <div className="h-11 w-14 animate-pulse rounded-lg bg-zinc-200" />
+                                <div className="space-y-2">
+                                  <div className="h-4 w-24 animate-pulse rounded bg-zinc-200" />
+                                  <div className="h-3 w-32 animate-pulse rounded bg-zinc-100" />
+                                </div>
+                              </div>
+                              <div className="h-5 w-14 animate-pulse rounded bg-zinc-200" />
+                            </div>
+                          ))}
+                        </div>
+                      ) : categories.length === 0 ? (
+                        <p className="text-sm text-zinc-500">
+                          No vehicle options available right now.
+                        </p>
+                      ) : (
+                        categories.map((cat) => {
+                          const isSelected = selectedCategory?.id === cat.id;
+                          return (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              onClick={() => setSelectedCategory(cat)}
+                              className={cn(
+                                "flex w-full items-center justify-between rounded-xl border p-3 text-left transition-all cursor-pointer",
+                                isSelected
+                                  ? "border-[#FACC15] bg-[#FACC15]/15 ring-1 ring-[#FACC15]"
+                                  : "border-white/10 bg-white/[0.03] hover:border-white/25",
+                              )}
+                            >
+                              <div className="flex items-center gap-3">
+                                <img
+                                  src={cat.image_url || getCategoryImage(cat.name)}
+                                  alt={cat.name}
+                                  className="h-11 w-14 rounded-lg bg-white/95 object-contain p-1"
+                                />
+                                <div>
+                                  <div className="flex items-center gap-2">
+                                    <p className="text-sm font-semibold text-white">
+                                      {cat.name}
+                                    </p>
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium text-zinc-300">
+                                      <Users className="h-3 w-3" />
+                                      {cat.capacity}
+                                    </span>
+                                  </div>
+                                  <p className="text-[11px] text-zinc-400">
+                                    {cat.eta_minutes ? `${cat.eta_minutes} min away` : "Nearby"}
+                                    {cat.description ? ` • ${cat.description}` : ""}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="text-right">
+                                {calculating ? (
+                                  <div className="ml-auto h-5 w-14 animate-pulse rounded-md bg-white/15" />
+                                ) : cat.estimated_fare !== undefined ? (
+                                  <p className="text-sm font-bold text-white">
+                                    {formatCurrency(cat.estimated_fare)}
+                                  </p>
+                                ) : (
+                                  <span className="text-xs font-medium text-zinc-500">
+                                    —
+                                  </span>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
 
-      {/* Right Interactive Map */}
-      <div className="lg:col-span-7">
-        <div className="sticky top-24 h-[460px] lg:h-[680px]">
-          <RideMap
-            pickup={
-              pickup
-                ? {
-                    lat: pickup.latitude,
-                    lng: pickup.longitude,
-                    label: pickup.label,
-                  }
-                : null
-            }
-            dropoff={
-              dropoff
-                ? {
-                    lat: dropoff.latitude,
-                    lng: dropoff.longitude,
-                    label: dropoff.label,
-                  }
-                : null
-            }
-            routeCoords={route?.polyline ?? route?.geometry}
-            distanceKm={route?.distance_km}
-            durationMinutes={route?.duration_minutes}
-          />
+                    <Button
+                      type="button"
+                      className="w-full"
+                      disabled={!selectedCategory || calculating}
+                      onClick={() => setActiveStep(3)}
+                    >
+                      Continue to Confirm
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* CARD 3: Promo, Review & Confirm Booking */}
+              {activeStep === 3 && (
+                <Card className="relative z-30 border-white/15 bg-[#10141e] shadow-xl">
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#FACC15]">
+                          Step 3 of 3
+                        </p>
+                        <CardTitle className="text-base text-white">Review &amp; Book Ride</CardTitle>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setActiveStep(2)}
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        Back
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm">
+                      <div>
+                        <p className="text-xs text-zinc-400">Estimated Fare</p>
+                        <p className="text-lg font-bold text-white">
+                          {selectedCategory?.estimated_fare !== undefined
+                            ? formatCurrency(selectedCategory.estimated_fare)
+                            : "—"}
+                        </p>
+                      </div>
+                      {route && (
+                        <div className="text-right text-xs text-zinc-400">
+                          <p className="font-medium text-white">
+                            {formatDistance(route.distance_km)}
+                          </p>
+                          <p>{formatDuration(route.duration_minutes)}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Coupon */}
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <Tag className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                        <Input
+                          value={couponCode}
+                          onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                          placeholder="Promo code"
+                          className="pl-9"
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={!pickup || !dropoff || calculating || isDistanceExceeded}
+                        onClick={() => void handleCalculateRouteAndFare(couponCode)}
+                      >
+                        Apply
+                      </Button>
+                    </div>
+
+                    {(estimate?.discount ?? estimate?.discount_amount) ? (
+                      <p className="text-xs font-medium text-emerald-700">
+                        Coupon applied: -{formatCurrency(estimate?.discount ?? estimate?.discount_amount ?? 0)}
+                      </p>
+                    ) : null}
+
+                    {isDemo && (
+                      <div className="flex flex-col gap-2 rounded-xl border border-yellow-400/35 bg-yellow-400/10 p-3 text-xs text-zinc-200 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-start gap-2">
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#FACC15]" />
+                          <span>
+                            You are in <strong className="text-white">Demo Mode</strong>. Sign up to book a real ride.
+                          </span>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="shrink-0"
+                          onClick={handleRequireSignup}
+                        >
+                          Sign Up
+                        </Button>
+                      </div>
+                    )}
+
+                    {activeBooking && (
+                      <div className="flex flex-col gap-2 rounded-xl border border-yellow-400/35 bg-yellow-400/10 p-3 text-xs text-zinc-200">
+                        <div className="flex items-start gap-2">
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#FACC15]" />
+                          <span>
+                            Active booking{" "}
+                            <strong className="text-white">#{String(activeBooking.id).slice(0, 8)}</strong> (
+                            <span className="capitalize text-white">
+                              {activeBooking.status.replace(/_/g, " ")}
+                            </span>
+                            ) is in progress.
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => navigate(`/customer/ride/${activeBooking.id}`)}
+                          >
+                            View Ride
+                          </Button>
+                          {activeBooking.status !== "in_progress" && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="destructive"
+                              onClick={async () => {
+                                try {
+                                  await bookingService.cancel(activeBooking.id);
+                                  setActiveBooking(null);
+                                  setStoredCustomerActiveBooking(null);
+                                  toast.info("Active booking cancelled");
+                                } catch (err) {
+                                  toast.error(
+                                    "Could not cancel",
+                                    handleAppError(err, "BookRide.cancelActive").message
+                                  );
+                                }
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    <Button
+                      type="button"
+                      size="lg"
+                      className="w-full"
+                      disabled={
+                        submitting ||
+                        !pickup ||
+                        !dropoff ||
+                        !selectedCategory ||
+                        isDistanceExceeded ||
+                        Boolean(activeBooking)
+                      }
+                      onClick={() => {
+                        if (isDemo) {
+                          handleRequireSignup();
+                          return;
+                        }
+                        if (activeBooking) {
+                          toast.error(
+                            "Active ride in progress",
+                            "Complete or cancel your current ride before booking another.",
+                          );
+                          return;
+                        }
+                        setConfirmModalOpen(true);
+                      }}
+                    >
+                      {isDemo
+                        ? "Sign Up to Book Ride"
+                        : activeBooking
+                          ? "Active Ride in Progress"
+                          : "Confirm & Book Ride"}
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -639,12 +918,12 @@ export function BookRidePage() {
         }
       >
         <div className="space-y-4 text-sm">
-          <div className="space-y-2.5 rounded-xl bg-neutral-50 p-3.5">
+          <div className="space-y-2.5 rounded-xl bg-white/[0.04] p-3.5">
             <div className="flex items-start gap-2.5">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-neutral-950" />
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-white" />
               <div>
-                <p className="text-xs text-neutral-500">Pickup</p>
-                <p className="font-medium text-neutral-950">
+                <p className="text-xs text-zinc-400">Pickup</p>
+                <p className="font-medium text-white">
                   {pickup?.address || pickup?.label}
                 </p>
               </div>
@@ -652,8 +931,8 @@ export function BookRidePage() {
             <div className="flex items-start gap-2.5">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
               <div>
-                <p className="text-xs text-neutral-500">Destination</p>
-                <p className="font-medium text-neutral-950">
+                <p className="text-xs text-zinc-400">Destination</p>
+                <p className="font-medium text-white">
                   {dropoff?.address || dropoff?.label}
                 </p>
               </div>
@@ -661,18 +940,18 @@ export function BookRidePage() {
           </div>
 
           {selectedCategory && (
-            <div className="flex items-center justify-between rounded-xl border border-neutral-200 p-3.5">
+            <div className="flex items-center justify-between rounded-xl border border-white/10 p-3.5">
               <div>
-                <p className="font-semibold text-neutral-950">
+                <p className="font-semibold text-white">
                   {selectedCategory.name}
                 </p>
-                <p className="text-xs text-neutral-500">
+                <p className="text-xs text-zinc-400">
                   {route
                     ? `${formatDistance(route.distance_km)} • ${formatDuration(route.duration_minutes)}`
                     : selectedCategory.description}
                 </p>
               </div>
-              <p className="text-base font-bold text-neutral-950">
+              <p className="text-base font-bold text-white">
                 {formatCurrency(
                   selectedCategory.estimated_fare ?? selectedCategory.base_fare,
                 )}

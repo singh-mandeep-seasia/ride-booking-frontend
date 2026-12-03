@@ -61,7 +61,7 @@ export function RiderDocumentsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Verification Documents</h1>
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-zinc-400">
           Upload clear photos or PDFs of your required driver documents.
         </p>
       </div>
@@ -86,7 +86,7 @@ export function RiderDocumentsPage() {
                   </p>
                 )}
 
-                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-4 text-sm font-medium text-neutral-700 hover:bg-neutral-100">
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 bg-white/[0.04] px-4 py-4 text-sm font-medium text-zinc-300 hover:bg-white/[0.08]">
                   {uploadingType === doc.type ? (
                     <span>Uploading...</span>
                   ) : uploaded ? (

@@ -53,7 +53,7 @@ export function AdminReviewsPage() {
     {
       key: "date",
       header: "Date",
-      render: (r) => <span className="text-xs text-neutral-500">{formatDate(r.created_at)}</span>,
+      render: (r) => <span className="text-xs text-zinc-400">{formatDate(r.created_at)}</span>,
     },
   ];
 
@@ -61,7 +61,7 @@ export function AdminReviewsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Reviews &amp; Ratings</h1>
-        <p className="text-sm text-neutral-500">Monitor passenger trip feedback and driver ratings.</p>
+        <p className="text-sm text-zinc-400">Monitor passenger trip feedback and driver ratings.</p>
       </div>
 
       {error ? (

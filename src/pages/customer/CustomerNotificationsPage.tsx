@@ -13,8 +13,8 @@ export function CustomerNotificationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Notifications</h1>
-        <p className="text-sm text-neutral-500">Trip updates, payment alerts, and promotions.</p>
+        <h1 className="text-2xl font-bold tracking-tight text-white">Notifications</h1>
+        <p className="text-sm text-zinc-400">Trip updates, payment alerts, and promotions.</p>
       </div>
 
       {loading ? (
@@ -32,12 +32,12 @@ export function CustomerNotificationsPage() {
             <Card key={item.id} className={item.is_read ? "opacity-75" : "border-neutral-950"}>
               <CardContent className="flex items-start justify-between gap-4 p-5">
                 <div className="flex items-start gap-3">
-                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100">
-                    <Bell className="h-4 w-4 text-neutral-800" />
+                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06]">
+                    <Bell className="h-4 w-4 text-zinc-200" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-neutral-950">{item.title}</p>
-                    <p className="mt-1 text-sm text-neutral-600">{item.message}</p>
+                    <p className="text-sm font-semibold text-white">{item.title}</p>
+                    <p className="mt-1 text-sm text-zinc-400">{item.message}</p>
                     <p className="mt-1.5 text-xs text-neutral-400">
                       {formatDate(item.created_at)}
                     </p>

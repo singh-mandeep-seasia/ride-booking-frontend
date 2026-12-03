@@ -38,15 +38,17 @@ export function AdminLayout() {
   const [signOutOpen, setSignOutOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-neutral-50">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-neutral-200 bg-white lg:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-neutral-200 px-6">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-neutral-950 text-white">
+    <div className="flex min-h-screen bg-[#09090b] text-zinc-100">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-white/10 bg-[#0c0e14] lg:flex">
+        <div className="flex h-16 items-center gap-2.5 border-b border-white/10 px-6">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FACC15] text-zinc-950">
             <Car className="h-4 w-4" />
           </span>
-          <div>
-            <span className="text-base font-bold tracking-tight text-neutral-950">Rydr</span>
-            <span className="ml-1.5 text-xs font-medium text-neutral-400">Admin</span>
+          <div className="leading-none">
+            <span className="text-sm font-bold uppercase tracking-[0.22em] text-white">Rydr</span>
+            <span className="ml-2 rounded bg-[#FACC15]/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-[#FACC15]">
+              Ops
+            </span>
           </div>
         </div>
 
@@ -59,10 +61,10 @@ export function AdminLayout() {
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors",
+                    "flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] transition-all",
                     isActive
-                      ? "bg-neutral-950 text-white"
-                      : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
+                      ? "bg-[#FACC15] text-zinc-950 shadow-sm"
+                      : "text-zinc-300 hover:bg-white/[0.06] hover:text-white"
                   )
                 }
               >
@@ -73,12 +75,12 @@ export function AdminLayout() {
           })}
         </nav>
 
-        <div className="border-t border-neutral-200 p-4">
+        <div className="border-t border-white/10 p-4">
           <div className="mb-3 px-2">
-            <p className="truncate text-sm font-semibold text-neutral-950">
+            <p className="truncate text-sm font-semibold text-white">
               {user?.full_name || "Operations Admin"}
             </p>
-            <p className="truncate text-xs text-neutral-500">{user?.email}</p>
+            <p className="truncate text-xs text-zinc-400">{user?.email}</p>
           </div>
           <Button
             variant="outline"
@@ -92,10 +94,12 @@ export function AdminLayout() {
       </aside>
 
       <div className="flex flex-1 flex-col overflow-x-hidden">
-        <header className="flex h-16 items-center justify-between border-b border-neutral-200 bg-white px-4 sm:px-6 lg:hidden">
-          <Link to="/admin/dashboard" className="flex items-center gap-2 font-bold text-neutral-950">
-            <Car className="h-5 w-5" />
-            Rydr Admin
+        <header className="flex h-16 items-center justify-between border-b border-white/10 bg-[#0c0e14] px-4 sm:px-6 lg:hidden">
+          <Link to="/admin/dashboard" className="flex items-center gap-2 font-bold text-white">
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#FACC15] text-zinc-950">
+              <Car className="h-4 w-4" />
+            </span>
+            Rydr Ops
           </Link>
           <Button variant="outline" size="sm" onClick={() => setSignOutOpen(true)}>
             Sign out

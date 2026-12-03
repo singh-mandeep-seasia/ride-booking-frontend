@@ -104,7 +104,7 @@ export function RiderVehiclesPage() {
                   <select
                     id="category_id"
                     {...register("category_id")}
-                    className="h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm"
+                    className="h-11 w-full rounded-lg border border-white/15 bg-[#12141a] px-3 text-sm text-white outline-none focus:border-[#FACC15]"
                   >
                     <option value="">Select category</option>
                     {categories.map((cat) => (
@@ -140,18 +140,18 @@ export function RiderVehiclesPage() {
                 description="Add a vehicle on the left to start accepting rides."
               />
             ) : (
-              <div className="divide-y divide-neutral-100">
+              <div className="divide-y divide-white/10">
                 {vehicles.map((v) => (
                   <div key={v.id} className="flex items-center justify-between py-4">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100">
-                        <Car className="h-5 w-5 text-neutral-900" />
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.06]">
+                        <Car className="h-5 w-5 text-zinc-100" />
                       </div>
                       <div>
-                        <p className="font-semibold text-neutral-950">
+                        <p className="font-semibold text-white">
                           {v.make} {v.model} ({v.year})
                         </p>
-                        <p className="text-xs text-neutral-500">
+                        <p className="text-xs text-zinc-400">
                           {v.color} &bull; {v.license_plate}
                         </p>
                       </div>

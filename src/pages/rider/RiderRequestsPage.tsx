@@ -107,7 +107,9 @@ export function RiderRequestsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Incoming Ride Requests</h1>
-          <p className="text-sm text-neutral-500">Accept or decline nearby trip requests.</p>
+          <p className="text-sm text-zinc-400">
+            Accept or decline nearby trip requests. Accepted rides must be started within 30 minutes or they are automatically cancelled.
+          </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void loadRequests()}>
           Refresh
@@ -148,23 +150,23 @@ export function RiderRequestsPage() {
               <CardContent className="space-y-4 p-5">
                 <div className="flex items-center justify-between">
                   <StatusBadge status={req.status} />
-                  <span className="text-lg font-bold text-neutral-950">
+                  <span className="text-lg font-bold text-white">
                     {formatCurrency(req.estimated_fare)}
                   </span>
                 </div>
 
                 <div className="space-y-2 text-sm">
                   <div className="flex items-start gap-2">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-neutral-950" />
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-white" />
                     <div>
-                      <p className="text-xs text-neutral-500">Pickup</p>
+                      <p className="text-xs text-zinc-400">Pickup</p>
                       <p className="font-medium">{req.pickup_address}</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-2">
                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                     <div>
-                      <p className="text-xs text-neutral-500">Destination</p>
+                      <p className="text-xs text-zinc-400">Destination</p>
                       <p className="font-medium">{req.dropoff_address}</p>
                     </div>
                   </div>

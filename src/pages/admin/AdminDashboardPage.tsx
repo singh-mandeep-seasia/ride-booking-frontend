@@ -63,7 +63,7 @@ export function AdminDashboardPage() {
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Operations Overview</h1>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-zinc-400">
             Live platform metrics, revenue analytics, and driver verification queue.
           </p>
         </div>
@@ -81,11 +81,11 @@ export function AdminDashboardPage() {
           return (
             <Card key={kpi.label}>
               <CardContent className="p-4">
-                <div className="flex items-center justify-between text-neutral-500">
+                <div className="flex items-center justify-between text-zinc-400">
                   <span className="text-xs font-medium">{kpi.label}</span>
                   <Icon className="h-4 w-4" />
                 </div>
-                <p className="mt-2 text-xl font-bold text-neutral-950">{kpi.value}</p>
+                <p className="mt-2 text-xl font-bold text-white">{kpi.value}</p>
               </CardContent>
             </Card>
           );
@@ -151,22 +151,22 @@ export function AdminDashboardPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Recent Bookings</CardTitle>
-          <Link to="/admin/bookings" className="text-sm font-medium text-neutral-600 hover:text-neutral-950">
+          <Link to="/admin/bookings" className="text-sm font-medium text-zinc-400 hover:text-[#FACC15]">
             View all
           </Link>
         </CardHeader>
         <CardContent>
           {!stats?.recent_bookings?.length ? (
-            <p className="text-sm text-neutral-500">No recent bookings to display.</p>
+            <p className="text-sm text-zinc-400">No recent bookings to display.</p>
           ) : (
-            <div className="divide-y divide-neutral-100">
+            <div className="divide-y divide-white/10">
               {stats.recent_bookings.map((b) => (
                 <div key={b.id} className="flex items-center justify-between py-3 text-sm">
                   <div>
-                    <p className="font-medium text-neutral-950">
+                    <p className="font-medium text-white">
                       {b.pickup_address} &rarr; {b.dropoff_address}
                     </p>
-                    <p className="text-xs text-neutral-500">{formatDate(b.created_at)}</p>
+                    <p className="text-xs text-zinc-400">{formatDate(b.created_at)}</p>
                   </div>
                   <div className="flex items-center gap-3">
                     <StatusBadge status={b.status} />

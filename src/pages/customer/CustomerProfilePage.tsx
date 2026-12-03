@@ -118,7 +118,7 @@ export function CustomerProfilePage() {
                 {(profile?.full_name || profile?.email || "U").slice(0, 2).toUpperCase()}
               </AvatarFallback>
             </Avatar>
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-neutral-200 px-3.5 py-2 text-sm font-medium hover:bg-neutral-50">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/10 px-3.5 py-2 text-sm font-medium hover:bg-white/[0.05]">
               <Upload className="h-4 w-4" />
               Change photo
               <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
@@ -155,7 +155,7 @@ export function CustomerProfilePage() {
           <CardTitle>Saved Addresses</CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
-          <form onSubmit={handleAddAddress} className="space-y-3 rounded-xl bg-neutral-50 p-4">
+          <form onSubmit={handleAddAddress} className="space-y-3 rounded-xl bg-white/[0.04] p-4">
             <Input
               value={addressLabel}
               onChange={(e) => setAddressLabel(e.target.value)}
@@ -172,17 +172,17 @@ export function CustomerProfilePage() {
             </Button>
           </form>
 
-          <div className="divide-y divide-neutral-100">
+          <div className="divide-y divide-white/10">
             {addresses.length === 0 ? (
-              <p className="py-4 text-sm text-neutral-500">No saved addresses yet.</p>
+              <p className="py-4 text-sm text-zinc-400">No saved addresses yet.</p>
             ) : (
               addresses.map((addr) => (
                 <div key={addr.id} className="flex items-center justify-between py-3">
                   <div className="flex items-start gap-2.5">
-                    <MapPin className="mt-0.5 h-4 w-4 text-neutral-500" />
+                    <MapPin className="mt-0.5 h-4 w-4 text-zinc-400" />
                     <div>
                       <p className="text-sm font-semibold">{addr.label}</p>
-                      <p className="text-xs text-neutral-500">{addr.address}</p>
+                      <p className="text-xs text-zinc-400">{addr.address}</p>
                     </div>
                   </div>
                   <Button
