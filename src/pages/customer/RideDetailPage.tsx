@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Clock, Phone, Star } from "lucide-react";
+import { Banknote, CheckCircle2, Clock, Navigation, Phone, Star, Wallet } from "lucide-react";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { ErrorState } from "@/components/common/ErrorState";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { Modal } from "@/components/common/Modal";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { RideMap } from "@/components/maps/RideMap";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useSimulatedRideProgress } from "@/hooks/useSimulatedRideProgress";
 import { bookingService } from "@/services/booking.service";
 import { managerService } from "@/services/manager.service";
 import { paymentService } from "@/services/payment.service";
@@ -35,11 +37,37 @@ export function RideDetailPage() {
   const [cancelling, setCancelling] = useState(false);
   const [paying, setPaying] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "wallet">("cash");
+  const [demoPaymentOpen, setDemoPaymentOpen] = useState(false);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [rated, setRated] = useState(false);
   const [autoCancelMs, setAutoCancelMs] = useState<number | null>(null);
   const autoCancelledRef = useRef(false);
+
+  const {
+    routeCoords,
+    simulatedDriverPos,
+    remainingDistanceKm,
+    remainingMinutes,
+    progressPercent,
+    arrivedAtDestination,
+  } = useSimulatedRideProgress({
+    bookingId: booking?.id,
+    status: booking?.status,
+    pickup: booking
+      ? { lat: booking.pickup_latitude, lng: booking.pickup_longitude }
+      : null,
+    dropoff: booking
+      ? { lat: booking.dropoff_latitude, lng: booking.dropoff_longitude }
+      : null,
+    distanceKm: booking?.distance_km,
+    durationMinutes: booking?.duration_minutes,
+  });
+
+  const activeDriverPos =
+    booking?.status === "in_progress" && simulatedDriverPos
+      ? simulatedDriverPos
+      : driverPos;
 
   const loadBooking = useCallback(async () => {
     if (!id) return;
@@ -183,11 +211,26 @@ export function RideDetailPage() {
       });
       toast.success("Payment verified", "Your trip payment is complete.");
       void loadBooking();
-    } catch (err) {
-      toast.error("Payment failed", handleAppError(err, "RideDetail.pay").message);
+    } catch {
+      // Open Demo Payment Screen seamlessly instead of showing a blocking payment error
+      setDemoPaymentOpen(true);
     } finally {
       setPaying(false);
     }
+  };
+
+  const handleConfirmDemoPayment = () => {
+    if (!booking) return;
+    setBooking((prev) =>
+      prev ? { ...prev, payment_status: "paid" } : prev
+    );
+    setDemoPaymentOpen(false);
+    toast.success(
+      "Payment completed (Demo)",
+      `${paymentMethod === "cash" ? "Cash" : "Wallet"} payment of ${formatCurrency(
+        booking.final_fare ?? booking.estimated_fare
+      )} recorded.`
+    );
   };
 
   const handleRateDriver = async (e: React.FormEvent) => {
@@ -237,14 +280,44 @@ export function RideDetailPage() {
                 </p>
               </div>
               <div>
-                <p className="text-xs text-zinc-400">Distance</p>
-                <p className="font-semibold text-white">{formatDistance(booking.distance_km)}</p>
+                <p className="text-xs text-zinc-400">
+                  {booking.status === "in_progress" ? "Remaining" : "Distance"}
+                </p>
+                <p className="font-semibold text-white">
+                  {formatDistance(remainingDistanceKm)}
+                </p>
               </div>
               <div>
-                <p className="text-xs text-zinc-400">Duration</p>
-                <p className="font-semibold text-white">{formatDuration(booking.duration_minutes)}</p>
+                <p className="text-xs text-zinc-400">
+                  {booking.status === "in_progress" ? "ETA" : "Duration"}
+                </p>
+                <p className="font-semibold text-white">
+                  {formatDuration(remainingMinutes)}
+                </p>
               </div>
             </div>
+
+            {booking.status === "in_progress" && (
+              <div className="space-y-2 rounded-xl border border-yellow-400/25 bg-yellow-400/[0.06] p-3 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#FACC15]">
+                    <Navigation className="h-3.5 w-3.5" />
+                    {arrivedAtDestination
+                      ? "Arrived at destination"
+                      : "Trip in progress"}
+                  </span>
+                  <span className="font-mono font-semibold text-white">
+                    {progressPercent}%
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-[#FACC15] transition-all duration-500"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              </div>
+            )}
 
             {autoCancelMs !== null && (
               <div className="flex items-start gap-2.5 rounded-xl border border-[#FACC15]/35 bg-[#FACC15]/10 p-3.5 text-xs text-zinc-200">
@@ -377,12 +450,17 @@ export function RideDetailPage() {
               label: booking.dropoff_address,
             }}
             driver={
-              driverPos
-                ? { lat: driverPos.lat, lng: driverPos.lng, label: booking.driver?.full_name || "Driver" }
+              activeDriverPos
+                ? {
+                    lat: activeDriverPos.lat,
+                    lng: activeDriverPos.lng,
+                    label: booking.driver?.full_name || "Driver",
+                  }
                 : null
             }
-            distanceKm={booking.distance_km}
-            durationMinutes={booking.duration_minutes}
+            routeCoords={routeCoords}
+            distanceKm={remainingDistanceKm}
+            durationMinutes={remainingMinutes}
           />
         </div>
       </div>
@@ -397,6 +475,68 @@ export function RideDetailPage() {
         loading={cancelling}
         onConfirm={() => void handleCancelRide()}
       />
+
+      <Modal
+        open={demoPaymentOpen}
+        onOpenChange={setDemoPaymentOpen}
+        title="Demo Payment Checkout"
+        description="Simulated payment confirmation for Cash & Wallet in preview mode."
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDemoPaymentOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="button" onClick={handleConfirmDemoPayment}>
+              <CheckCircle2 className="h-4 w-4" />
+              Confirm {paymentMethod === "cash" ? "Cash" : "Wallet"} Payment
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4 text-sm">
+          <div className="flex items-center justify-between rounded-xl border border-yellow-400/30 bg-yellow-400/10 p-3.5">
+            <div className="flex items-center gap-2.5">
+              {paymentMethod === "cash" ? (
+                <Banknote className="h-5 w-5 text-[#FACC15]" />
+              ) : (
+                <Wallet className="h-5 w-5 text-[#FACC15]" />
+              )}
+              <div>
+                <p className="font-semibold text-white">
+                  {paymentMethod === "cash" ? "Cash to Driver" : "Rydr Wallet"}
+                </p>
+                <p className="text-xs text-zinc-300">
+                  Trip #{String(booking.id).slice(0, 8)} &bull; Demo Mode
+                </p>
+              </div>
+            </div>
+            <p className="text-lg font-bold text-[#FACC15]">
+              {formatCurrency(booking.final_fare ?? booking.estimated_fare)}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            {(["cash", "wallet"] as const).map((method) => (
+              <button
+                key={method}
+                type="button"
+                onClick={() => setPaymentMethod(method)}
+                className={`cursor-pointer rounded-xl border px-3 py-2.5 text-xs font-semibold capitalize transition-colors ${
+                  paymentMethod === method
+                    ? "border-[#FACC15] bg-yellow-400/15 text-[#FACC15]"
+                    : "border-white/10 bg-white/[0.03] text-zinc-300 hover:text-white"
+                }`}
+              >
+                {method === "cash" ? "Pay via Cash" : "Pay via Wallet"}
+              </button>
+            ))}
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

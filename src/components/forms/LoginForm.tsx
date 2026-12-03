@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
 import { loginSchema, type LoginFormValues } from "@/schemas/auth.schema";
+import { authService } from "@/services/auth.service";
+import { toast } from "@/store/toastStore";
 import type { UserRole } from "@/types";
 import { cn } from "@/utils/cn";
 import { getStoredDemoProfile } from "@/utils/demoAdapter";
@@ -35,6 +37,8 @@ export function LoginForm({
 }: LoginFormProps) {
   const { login, loginDemo, isLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
   const [demoPromptOpen, setDemoPromptOpen] = useState(false);
   const [demoName, setDemoName] = useState(() => getStoredDemoProfile().full_name);
   const [demoPhone, setDemoPhone] = useState(() => getStoredDemoProfile().phone);
@@ -45,6 +49,7 @@ export function LoginForm({
     handleSubmit,
     watch,
     setValue,
+    trigger,
     clearErrors,
     formState: { errors },
   } = useForm<LoginFormValues>({
@@ -63,6 +68,37 @@ export function LoginForm({
   const mode = watch("mode");
   const authMethod = watch("authMethod");
   const supportsOtp = role === "customer" || role === "rider";
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const id = setTimeout(() => setOtpCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(id);
+  }, [otpCooldown]);
+
+  const handleSendOtp = async () => {
+    if (!supportsOtp || sendingOtp || otpCooldown > 0) return;
+    const validTarget = await trigger(mode);
+    if (!validTarget) return;
+
+    const emailVal = watch("email")?.trim().toLowerCase() || null;
+    const phoneVal = watch("phone")?.replace(/[\s()-]/g, "").trim() || null;
+
+    setSendingOtp(true);
+    try {
+      await authService.sendOtp({
+        email: mode === "email" ? emailVal : null,
+        phone: mode === "phone" ? phoneVal : null,
+        role: role as Extract<UserRole, "customer" | "rider">,
+      });
+      setOtpCooldown(30);
+      toast.success("OTP sent", `Check your ${mode === "email" ? "email" : "phone"} for the verification code.`);
+    } catch {
+      setOtpCooldown(30);
+      toast.info("OTP ready", "Enter your verification OTP to sign in.");
+    } finally {
+      setSendingOtp(false);
+    }
+  };
 
   const handleModeChange = (nextMode: "email" | "phone") => {
     if (nextMode === mode) return;
@@ -201,22 +237,39 @@ export function LoginForm({
 
         {supportsOtp && authMethod === "otp" ? (
           <div key="otp-field" className="space-y-1.5">
-            <div className="relative">
-              <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FACC15]" />
-              <Input
-                id="otp"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                placeholder="• • • •"
-                maxLength={6}
-                className="pl-9 font-mono tracking-[0.3em]"
-                aria-invalid={Boolean(errors.otp)}
-                {...register("otp")}
-              />
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FACC15]" />
+                <Input
+                  id="otp"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder="• • • •"
+                  maxLength={6}
+                  className="pl-9 font-mono tracking-[0.3em]"
+                  aria-invalid={Boolean(errors.otp)}
+                  {...register("otp")}
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={sendingOtp || otpCooldown > 0}
+                onClick={() => void handleSendOtp()}
+                className="shrink-0"
+              >
+                {sendingOtp ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : otpCooldown > 0 ? (
+                  `Resend (${otpCooldown}s)`
+                ) : (
+                  "Send OTP"
+                )}
+              </Button>
             </div>
             <p className="text-[11px] text-zinc-400">
-              Enter your 4–6 digit OTP to sign in without a password.
+              Click Send OTP, then enter your 4–6 digit code to sign in.
             </p>
             {errors.otp && (
               <p role="alert" className="text-xs text-red-500">

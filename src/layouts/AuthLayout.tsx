@@ -1,5 +1,5 @@
 import type React from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Car } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -13,9 +13,9 @@ interface AuthLayoutProps {
 }
 
 const PORTAL_LINKS = [
-  { to: "/customer/login", label: "Passenger" },
-  { to: "/rider/login", label: "Driver" },
-  { to: "/admin/login", label: "Admin" },
+  { to: "/customer/login", prefix: "/customer", label: "Passenger" },
+  { to: "/rider/login", prefix: "/rider", label: "Driver" },
+  { to: "/admin/login", prefix: "/admin", label: "Admin" },
 ];
 
 export function AuthLayout({
@@ -26,6 +26,8 @@ export function AuthLayout({
   portalLabel,
   children,
 }: AuthLayoutProps) {
+  const { pathname } = useLocation();
+
   return (
     <div className="grid min-h-screen bg-[#09090b] text-zinc-100 lg:grid-cols-12">
       <div className="flex flex-col justify-between bg-[#09090b] px-6 py-8 sm:px-12 lg:col-span-6 lg:px-16">
@@ -38,22 +40,23 @@ export function AuthLayout({
           </Link>
 
           <div className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1">
-            {PORTAL_LINKS.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  cn(
+            {PORTAL_LINKS.map((item) => {
+              const isActive = pathname.startsWith(item.prefix);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={cn(
                     "rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider transition-all",
                     isActive
                       ? "bg-[#FACC15] text-zinc-950 shadow-xs"
                       : "text-zinc-400 hover:text-white"
-                  )
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </div>
         </div>
 

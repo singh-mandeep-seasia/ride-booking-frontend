@@ -283,8 +283,20 @@ export function LandingPage() {
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#09090b]/90 backdrop-blur-xl">
         <div className="hidden border-b border-white/5 px-8 py-1.5 text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400 sm:flex sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
-            <span className="text-[#FACC15]">Passenger</span>
-            <span>Driver</span>
+            {isAuthenticated ? (
+              <span className="text-[#FACC15]">
+                {user?.role === "rider"
+                  ? "Driver Portal Active"
+                  : user?.role === "admin"
+                    ? "Admin Console Active"
+                    : "Passenger Portal Active"}
+              </span>
+            ) : (
+              <>
+                <span className="text-[#FACC15]">Passenger</span>
+                <span>Driver</span>
+              </>
+            )}
           </div>
           <span>Live Dispatch &bull; 70 KM Corridor &bull; 30M Auto-Cancel</span>
           <span>OpenStreetMap Telemetry</span>
@@ -298,20 +310,24 @@ export function LandingPage() {
             <a href="#fleet" className="transition-colors hover:text-[#FACC15]">
               Fleet
             </a>
-            <button
-              type="button"
-              onClick={() => setPortalDrawer("rider")}
-              className="cursor-pointer transition-colors hover:text-[#FACC15]"
-            >
-              Drive
-            </button>
-            <button
-              type="button"
-              onClick={() => setPortalDrawer("admin")}
-              className="cursor-pointer transition-colors hover:text-[#FACC15]"
-            >
-              Ops
-            </button>
+            {!isAuthenticated && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setPortalDrawer("rider")}
+                  className="cursor-pointer transition-colors hover:text-[#FACC15]"
+                >
+                  Drive
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPortalDrawer("admin")}
+                  className="cursor-pointer transition-colors hover:text-[#FACC15]"
+                >
+                  Ops
+                </button>
+              </>
+            )}
           </nav>
 
           <Link to="/" className="flex flex-col items-center leading-none">
@@ -326,8 +342,20 @@ export function LandingPage() {
           <div className="flex items-center gap-3">
             {isAuthenticated ? (
               <Button asChild size="sm" className="px-4">
-                <Link to="/customer/book-ride">
-                  Book Ride
+                <Link
+                  to={
+                    user?.role === "rider"
+                      ? "/rider/dashboard"
+                      : user?.role === "admin"
+                        ? "/admin/dashboard"
+                        : "/customer/book-ride"
+                  }
+                >
+                  {user?.role === "rider"
+                    ? "Driver Dashboard"
+                    : user?.role === "admin"
+                      ? "Ops Console"
+                      : "Book Ride"}
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               </Button>
@@ -798,15 +826,36 @@ export function LandingPage() {
             >
               Privacy &amp; Terms
             </button>
-            <Link to="/customer/login" className="transition-colors hover:text-white">
-              Passenger Login
-            </Link>
-            <Link to="/rider/login" className="transition-colors hover:text-white">
-              Driver Portal
-            </Link>
-            <Link to="/admin/login" className="transition-colors hover:text-white">
-              Admin Console
-            </Link>
+            {isAuthenticated ? (
+              <Link
+                to={
+                  user?.role === "rider"
+                    ? "/rider/dashboard"
+                    : user?.role === "admin"
+                      ? "/admin/dashboard"
+                      : "/customer/book-ride"
+                }
+                className="font-medium text-[#FACC15] transition-colors hover:underline"
+              >
+                {user?.role === "rider"
+                  ? "Go to Driver Portal"
+                  : user?.role === "admin"
+                    ? "Go to Admin Console"
+                    : "Go to Book Ride"}
+              </Link>
+            ) : (
+              <>
+                <Link to="/customer/login" className="transition-colors hover:text-white">
+                  Passenger Login
+                </Link>
+                <Link to="/rider/login" className="transition-colors hover:text-white">
+                  Driver Portal
+                </Link>
+                <Link to="/admin/login" className="transition-colors hover:text-white">
+                  Admin Console
+                </Link>
+              </>
+            )}
           </div>
           <p className="text-xs text-zinc-500">
             &copy; {new Date().getFullYear()} Rydr Mobility.
@@ -815,7 +864,7 @@ export function LandingPage() {
       </footer>
 
       {/* Right Slide-In Portal Drawer for Drive & Ops */}
-      {portalDrawer && (
+      {!isAuthenticated && portalDrawer && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-sm">
           <div
             className="flex-1"

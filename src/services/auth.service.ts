@@ -1,6 +1,6 @@
 import api from "./api";
 import { API_ENDPOINTS, API_ID_TO_ROLE, ROLE_TO_API_ID } from "@/constants";
-import type { ApiResponse, ApiUserRole, LoginPayload, RegisterPayload, User } from "@/types";
+import type { ApiResponse, ApiUserRole, LoginPayload, RegisterPayload, User, UserRole } from "@/types";
 
 export interface BackendUserResponse {
   id: number;
@@ -131,4 +131,20 @@ export const authService = {
       identifier: payload.phone,
       otp: payload.otp,
     }),
+
+  sendOtp: (payload: {
+    email?: string | null;
+    phone?: string | null;
+    role: Extract<UserRole, "customer" | "rider">;
+  }) => {
+    const endpoint =
+      payload.role === "rider"
+        ? API_ENDPOINTS.DRIVERS.SEND_OTP
+        : API_ENDPOINTS.AUTH.SEND_OTP;
+    return api.post<ApiResponse<unknown>>(endpoint, {
+      email: payload.email ?? null,
+      phone: payload.phone ?? null,
+      role: ROLE_TO_API_ID[payload.role],
+    });
+  },
 };

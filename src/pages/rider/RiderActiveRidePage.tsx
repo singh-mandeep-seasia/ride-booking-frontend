@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Clock, Phone } from "lucide-react";
+import { Clock, Navigation, Phone } from "lucide-react";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -8,6 +8,7 @@ import { RideMap } from "@/components/maps/RideMap";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useSimulatedRideProgress } from "@/hooks/useSimulatedRideProgress";
 import { bookingService } from "@/services/booking.service";
 import { driverService } from "@/services/driver.service";
 import { toast } from "@/store/toastStore";
@@ -32,6 +33,26 @@ export function RiderActiveRidePage() {
   const [updating, setUpdating] = useState(false);
   const [autoCancelMs, setAutoCancelMs] = useState<number | null>(null);
   const autoCancelledRef = useRef(false);
+
+  const {
+    routeCoords,
+    simulatedDriverPos,
+    remainingDistanceKm,
+    remainingMinutes,
+    progressPercent,
+    arrivedAtDestination,
+  } = useSimulatedRideProgress({
+    bookingId: ride?.id,
+    status: ride?.status,
+    pickup: ride
+      ? { lat: ride.pickup_latitude, lng: ride.pickup_longitude }
+      : null,
+    dropoff: ride
+      ? { lat: ride.dropoff_latitude, lng: ride.dropoff_longitude }
+      : null,
+    distanceKm: ride?.distance_km,
+    durationMinutes: ride?.duration_minutes,
+  });
 
   const loadActiveRide = useCallback(async () => {
     setLoading(true);
@@ -189,14 +210,38 @@ export function RiderActiveRidePage() {
                 <p className="font-bold">{formatCurrency(ride.estimated_fare)}</p>
               </div>
               <div>
-                <p className="text-xs text-zinc-400">Distance</p>
-                <p className="font-semibold">{formatDistance(ride.distance_km)}</p>
+                <p className="text-xs text-zinc-400">
+                  {ride.status === "in_progress" ? "Remaining" : "Distance"}
+                </p>
+                <p className="font-semibold">{formatDistance(remainingDistanceKm)}</p>
               </div>
               <div>
                 <p className="text-xs text-zinc-400">ETA</p>
-                <p className="font-semibold">{formatDuration(ride.duration_minutes)}</p>
+                <p className="font-semibold">{formatDuration(remainingMinutes)}</p>
               </div>
             </div>
+
+            {ride.status === "in_progress" && (
+              <div className="space-y-2 rounded-xl border border-yellow-400/25 bg-yellow-400/[0.06] p-3 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#FACC15]">
+                    <Navigation className="h-3.5 w-3.5" />
+                    {arrivedAtDestination
+                      ? "Arrived at destination"
+                      : "En route to destination"}
+                  </span>
+                  <span className="font-mono font-semibold text-white">
+                    {progressPercent}%
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-[#FACC15] transition-all duration-500"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              </div>
+            )}
 
             {autoCancelMs !== null && (
               <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
@@ -268,6 +313,18 @@ export function RiderActiveRidePage() {
               lng: ride.dropoff_longitude,
               label: ride.dropoff_address,
             }}
+            driver={
+              simulatedDriverPos
+                ? {
+                    lat: simulatedDriverPos.lat,
+                    lng: simulatedDriverPos.lng,
+                    label: "Your Vehicle",
+                  }
+                : null
+            }
+            routeCoords={routeCoords}
+            distanceKm={remainingDistanceKm}
+            durationMinutes={remainingMinutes}
           />
         </div>
       </div>

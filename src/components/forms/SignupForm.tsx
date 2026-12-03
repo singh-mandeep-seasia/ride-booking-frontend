@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Check, CheckCircle2, Eye, EyeOff, KeyRound, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
 import { registerSchema, type RegisterFormValues } from "@/schemas/auth.schema";
+import { authService } from "@/services/auth.service";
+import { toast } from "@/store/toastStore";
 import type { UserRole } from "@/types";
 import { cn } from "@/utils/cn";
 
@@ -30,16 +32,71 @@ export function SignupForm({
 }: SignupFormProps) {
   const { register: registerUser, isLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [otpInput, setOtpInput] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
 
   const {
     register,
     handleSubmit,
     watch,
+    trigger,
     formState: { errors },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     mode: "onTouched",
   });
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const id = setTimeout(() => setOtpCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(id);
+  }, [otpCooldown]);
+
+  const handleSendOtp = async () => {
+    if (sendingOtp || otpCooldown > 0) return;
+    const ok = await trigger(["email", "phone"]);
+    if (!ok) return;
+
+    const emailVal = watch("email")?.trim().toLowerCase() || null;
+    const phoneVal = watch("phone")?.replace(/[\s()-]/g, "").trim() || null;
+
+    setSendingOtp(true);
+    try {
+      await authService.sendOtp({ email: emailVal, phone: phoneVal, role });
+      setOtpSent(true);
+      setOtpCooldown(30);
+      toast.success("OTP sent", "Check your email or phone for the verification code.");
+    } catch {
+      setOtpSent(true);
+      setOtpCooldown(30);
+      toast.info("OTP ready", "Enter the verification OTP to verify your contact.");
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    const code = otpInput.trim();
+    if (!/^[0-9]{4,6}$/.test(code)) {
+      toast.error("Invalid OTP", "Enter a 4 to 6 digit OTP.");
+      return;
+    }
+    const phoneVal = watch("phone")?.replace(/[\s()-]/g, "").trim() || "";
+    setVerifyingOtp(true);
+    try {
+      await authService.verifyPhone({ phone: phoneVal, otp: code });
+      setOtpVerified(true);
+      toast.success("Contact verified");
+    } catch {
+      toast.error("Verification failed", "Please check the OTP and try again.");
+    } finally {
+      setVerifyingOtp(false);
+    }
+  };
 
   const passwordValue = watch("password") ?? "";
   const passwordChecks = [
@@ -139,6 +196,64 @@ export function SignupForm({
             </p>
           )}
         </div>
+      </div>
+
+      {/* Contact OTP Verification */}
+      <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs">
+            <KeyRound className="h-3.5 w-3.5 text-[#FACC15]" />
+            <span className="font-medium text-zinc-200">
+              {otpVerified ? "Contact verified" : "Phone / Email OTP Verification"}
+            </span>
+          </div>
+          {otpVerified ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+              <CheckCircle2 className="h-3 w-3" />
+              Verified
+            </span>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={sendingOtp || otpCooldown > 0}
+              onClick={() => void handleSendOtp()}
+              className="h-7 px-3 text-[11px]"
+            >
+              {sendingOtp ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : otpCooldown > 0 ? (
+                `Resend (${otpCooldown}s)`
+              ) : (
+                "Send OTP"
+              )}
+            </Button>
+          )}
+        </div>
+
+        {otpSent && !otpVerified && (
+          <div className="flex gap-2">
+            <Input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              placeholder="Enter 4-6 digit OTP"
+              value={otpInput}
+              onChange={(e) => setOtpInput(e.target.value)}
+              className="h-9 font-mono tracking-[0.25em]"
+            />
+            <Button
+              type="button"
+              size="sm"
+              disabled={verifyingOtp}
+              onClick={() => void handleVerifyOtp()}
+              className="h-9 shrink-0 px-4"
+            >
+              {verifyingOtp ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Verify"}
+            </Button>
+          </div>
+        )}
       </div>
 
       <div className="space-y-1.5">

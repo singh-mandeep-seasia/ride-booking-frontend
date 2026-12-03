@@ -12,6 +12,7 @@ export const API_ENDPOINTS = {
     UPLOAD_AVATAR: "/api/v1/customer/upload/avatar",
     VERIFY_EMAIL: "/api/auth/verify-email/",
     VERIFY_PHONE: "/api/v1/customer/verify-otp",
+    SEND_OTP: "/api/v1/customer/send-otp",
   },
   USERS: {
     PROFILE: "/api/v1/customer/profile",
@@ -23,6 +24,7 @@ export const API_ENDPOINTS = {
   DRIVERS: {
     LOGIN: "/api/v1/rider/login",
     REGISTER: "/api/v1/rider/register",
+    SEND_OTP: "/api/v1/rider/send-otp",
     DOCUMENTS: "/api/drivers/documents/",
     DOCUMENT_DETAIL: (id: string | number) => `/api/v1/rider/documents/${id}`,
     PROFILE: "/api/drivers/profile/",
