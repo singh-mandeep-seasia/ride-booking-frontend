@@ -14,7 +14,6 @@ import { driverService } from "@/services/driver.service";
 import { toast } from "@/store/toastStore";
 import type { Booking, BookingStatus } from "@/types";
 import {
-  isDriverActiveStatus,
   setStoredActiveRide,
 } from "@/utils/driverActiveRide";
 import { handleAppError } from "@/utils/errorHandler";
@@ -58,10 +57,8 @@ export function RiderActiveRidePage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await driverService.getBookings();
-      const list = Array.isArray(res.data) ? res.data : res.data?.results ?? [];
-      const active =
-        list.find((b) => isDriverActiveStatus(b.status)) ?? null;
+      const res = await driverService.getActiveRide();
+      const active = res.data ?? null;
       setRide(active);
       setStoredActiveRide(active);
     } catch (err) {

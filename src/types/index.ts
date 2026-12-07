@@ -129,6 +129,7 @@ export interface Vehicle {
   license_plate: string;
   verification_status?: "pending" | "approved" | "rejected";
   is_active?: boolean;
+  is_available?: boolean;
 }
 
 export type BookingStatus =

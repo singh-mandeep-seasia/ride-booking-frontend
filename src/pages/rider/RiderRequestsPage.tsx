@@ -7,13 +7,11 @@ import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { bookingService } from "@/services/booking.service";
 import { driverService } from "@/services/driver.service";
 import { toast } from "@/store/toastStore";
 import type { Booking } from "@/types";
 import {
   getStoredActiveRide,
-  isDriverActiveStatus,
   setStoredActiveRide,
 } from "@/utils/driverActiveRide";
 import { handleAppError } from "@/utils/errorHandler";
@@ -29,37 +27,41 @@ export function RiderRequestsPage() {
   const [error, setError] = useState<string | null>(null);
   const [actingId, setActingId] = useState<string | null>(null);
 
-  const loadRequests = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const loadRequests = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError(null);
+    }
     try {
-      const [pendingRes, allRes] = await Promise.all([
-        driverService.getBookings({ status: "pending" }),
-        driverService.getBookings(),
+      const [reqRes, activeRes] = await Promise.all([
+        driverService.getRideRequests(),
+        driverService.getActiveRide(),
       ]);
-      const pendingList = Array.isArray(pendingRes.data)
-        ? pendingRes.data
-        : pendingRes.data?.results ?? [];
+      const pendingList = Array.isArray(reqRes.data) ? reqRes.data : [];
       setRequests(
         pendingList.filter((b) => ["pending", "searching"].includes(b.status))
       );
 
-      const allList = Array.isArray(allRes.data)
-        ? allRes.data
-        : allRes.data?.results ?? [];
-      const currentActive =
-        allList.find((b) => isDriverActiveStatus(b.status)) ?? null;
+      const currentActive = activeRes.data ?? null;
       setActiveRide(currentActive);
       setStoredActiveRide(currentActive);
     } catch (err) {
-      setError(handleAppError(err, "RiderRequests").message);
+      if (!silent) {
+        setError(handleAppError(err, "RiderRequests").message);
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     void loadRequests();
+    const timer = setInterval(() => {
+      void loadRequests(true);
+    }, 5000);
+    return () => clearInterval(timer);
   }, [loadRequests]);
 
   const handleAccept = async (req: Booking) => {
@@ -75,7 +77,7 @@ export function RiderRequestsPage() {
     const id = String(req.id);
     setActingId(id);
     try {
-      const res = await bookingService.accept(id);
+      const res = await driverService.acceptRide(id);
       const accepted = res.data ?? { ...req, status: "accepted" };
       setStoredActiveRide(accepted);
       setActiveRide(accepted);
@@ -92,9 +94,9 @@ export function RiderRequestsPage() {
   const handleReject = async (id: string) => {
     setActingId(id);
     try {
-      await bookingService.reject(id);
+      await driverService.rejectRide(id);
       toast.info("Ride declined");
-      setRequests((prev) => prev.filter((r) => r.id !== id));
+      setRequests((prev) => prev.filter((r) => String(r.id) !== id));
     } catch (err) {
       toast.error("Action failed", handleAppError(err, "RiderRequests.reject").message);
     } finally {

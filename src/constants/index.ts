@@ -31,6 +31,10 @@ export const API_ENDPOINTS = {
     AVAILABILITY: "/api/drivers/availability/",
     EARNINGS: "/api/drivers/earnings/",
     BOOKINGS: "/api/drivers/bookings/",
+    RIDE_REQUESTS: "/api/v1/rider/rides/requests",
+    RIDE_ACTIVE: "/api/v1/rider/rides/active",
+    RIDE_ACCEPT: (id: string | number) => `/api/v1/rider/rides/${id}/accept`,
+    RIDE_REJECT: (id: string | number) => `/api/v1/rider/rides/${id}/reject`,
     LOCATION: "/api/v1/drivers/location/",
     NEARBY: "/api/v1/drivers/nearby/",
     ADMIN_LIST: "/api/admin/drivers/",
@@ -41,6 +45,8 @@ export const API_ENDPOINTS = {
   VEHICLES: {
     LIST: "/api/vehicles/",
     DETAIL: (id: string | number) => `/api/vehicles/${id}/`,
+    RIDER_DETAIL: (id: string | number) => `/api/v1/rider/vehicles/${id}`,
+    RIDER_AVAILABILITY: (id: string | number) => `/api/v1/rider/vehicles/${id}/availability`,
     UPLOAD_IMAGE: (id: string | number) => `/api/v1/rider/vehicles/${id}/image`,
     CATEGORIES: "/api/vehicles/categories/",
     ADMIN_CATEGORIES: "/api/v1/admin/vehicle-categories",
@@ -72,6 +78,7 @@ export const API_ENDPOINTS = {
   MODULES_H: {
     NOTIFICATIONS: "/api/notifications/",
     NOTIFICATION_READ: (id: string) => `/api/notifications/${id}/read/`,
+    NOTIFICATIONS_READ_ALL: "/api/notifications/read-all/",
     REVIEWS: "/api/reviews/",
     COUPONS: "/api/coupons/",
     COUPON_DETAIL: (id: string) => `/api/coupons/${id}/`,

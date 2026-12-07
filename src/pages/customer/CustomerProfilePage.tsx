@@ -61,7 +61,7 @@ export function CustomerProfilePage() {
     if (!file) return;
     try {
       await userService.uploadProfileImage(file);
-      toast.success("Profile photo updated");
+      // toast.success("Profile photo updated");b
       void refetch();
     } catch (err) {
       toast.error("Upload failed", handleAppError(err, "CustomerProfile.upload").message);

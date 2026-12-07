@@ -10,14 +10,15 @@ import { Switch } from "@/components/ui/switch";
 import { driverService } from "@/services/driver.service";
 import { toast } from "@/store/toastStore";
 import type { Booking, DriverEarnings, DriverProfile } from "@/types";
-import { isDriverActiveStatus, setStoredActiveRide } from "@/utils/driverActiveRide";
+import { setStoredActiveRide } from "@/utils/driverActiveRide";
 import { handleAppError } from "@/utils/errorHandler";
 import { formatCurrency } from "@/utils/formatters";
 
 export function RiderDashboardPage() {
   const [profile, setProfile] = useState<DriverProfile | null>(null);
   const [earnings, setEarnings] = useState<DriverEarnings | null>(null);
-  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [activeRide, setActiveRide] = useState<Booking | null>(null);
+  const [pendingCount, setPendingCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toggling, setToggling] = useState(false);
@@ -26,16 +27,21 @@ export function RiderDashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const [profRes, earnRes, bookRes] = await Promise.all([
+      const [profRes, earnRes, activeRes, reqRes] = await Promise.all([
         driverService.getProfile(),
         driverService.getEarnings(),
-        driverService.getBookings(),
+        driverService.getActiveRide(),
+        driverService.getRideRequests(),
       ]);
       setProfile(profRes.data);
       setEarnings(earnRes.data);
-      const list = Array.isArray(bookRes.data) ? bookRes.data : bookRes.data?.results ?? [];
-      setBookings(list);
-      setStoredActiveRide(list.find((b) => isDriverActiveStatus(b.status)) ?? null);
+      const active = activeRes.data ?? null;
+      setActiveRide(active);
+      setStoredActiveRide(active);
+      const reqList = Array.isArray(reqRes.data) ? reqRes.data : [];
+      setPendingCount(
+        reqList.filter((b) => ["pending", "searching"].includes(b.status)).length
+      );
     } catch (err) {
       setError(handleAppError(err, "RiderDashboard").message);
     } finally {
@@ -62,11 +68,6 @@ export function RiderDashboardPage() {
 
   if (loading) return <LoadingSpinner label="Loading driver cockpit..." />;
   if (error) return <ErrorState message={error} onRetry={() => void loadDashboard()} />;
-
-  const activeRide = bookings.find((b) =>
-    ["accepted", "driver_assigned", "arrived", "in_progress"].includes(b.status)
-  );
-  const pendingCount = bookings.filter((b) => ["pending", "searching"].includes(b.status)).length;
 
   return (
     <div className="space-y-6">

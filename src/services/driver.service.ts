@@ -113,6 +113,53 @@ export const driverService = {
       { params }
     ),
 
+  getRideRequests: async () => {
+    type RequestsPayload = Booking[] | { results?: Booking[]; requests?: Booking[]; items?: Booking[] };
+    const res = await api.get<ApiResponse<RequestsPayload> | RequestsPayload>(
+      API_ENDPOINTS.DRIVERS.RIDE_REQUESTS
+    );
+    const inner = unwrapData<RequestsPayload>(res.data);
+    const list = Array.isArray(inner)
+      ? inner
+      : inner?.results ?? inner?.requests ?? inner?.items ?? [];
+    return { ...res, data: list };
+  },
+
+  getActiveRide: async () => {
+    try {
+      const res = await api.get<ApiResponse<Booking | { ride?: Booking | null } | null> | Booking | null>(
+        API_ENDPOINTS.DRIVERS.RIDE_ACTIVE
+      );
+      const inner = unwrapData(res.data);
+      const ride =
+        inner && typeof inner === "object" && "ride" in inner
+          ? (inner as { ride?: Booking | null }).ride ?? null
+          : (inner as Booking | null);
+      return { ...res, data: ride && ride.id ? ride : null };
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 404) {
+        return { data: null };
+      }
+      throw err;
+    }
+  },
+
+  acceptRide: async (rideId: string | number) => {
+    const res = await api.post<ApiResponse<Booking> | Booking>(
+      API_ENDPOINTS.DRIVERS.RIDE_ACCEPT(rideId)
+    );
+    return { ...res, data: unwrapData(res.data) };
+  },
+
+  rejectRide: async (rideId: string | number, reason?: string) => {
+    const res = await api.post<ApiResponse<Booking> | Booking>(
+      API_ENDPOINTS.DRIVERS.RIDE_REJECT(rideId),
+      reason ? { reason } : {}
+    );
+    return { ...res, data: unwrapData(res.data) };
+  },
+
   updateLocation: (latitude: number, longitude: number) =>
     api.post<{
       message: string;

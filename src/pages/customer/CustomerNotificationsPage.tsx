@@ -1,4 +1,4 @@
-import { Bell, Check } from "lucide-react";
+import { Bell, Check, CheckCheck } from "lucide-react";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -8,13 +8,43 @@ import { useNotifications } from "@/hooks/useNotifications";
 import { formatDate } from "@/utils/formatters";
 
 export function CustomerNotificationsPage() {
-  const { notifications, loading, error, refetch, markAsRead } = useNotifications();
+  const {
+    notifications,
+    unreadCount,
+    loading,
+    markingAll,
+    error,
+    refetch,
+    markAsRead,
+    markAllAsRead,
+  } = useNotifications();
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-white">Notifications</h1>
-        <p className="text-sm text-zinc-400">Trip updates, payment alerts, and promotions.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-white">Notifications</h1>
+            {unreadCount > 0 && (
+              <span className="rounded-full bg-[#FACC15]/15 px-2.5 py-0.5 text-xs font-semibold text-[#FACC15]">
+                {unreadCount} unread
+              </span>
+            )}
+          </div>
+          <p className="text-sm text-zinc-400">Trip updates, payment alerts, and promotions.</p>
+        </div>
+
+        {unreadCount > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={markingAll}
+            onClick={() => void markAllAsRead()}
+          >
+            <CheckCheck className="h-4 w-4" />
+            {markingAll ? "Marking..." : "Mark all as read"}
+          </Button>
+        )}
       </div>
 
       {loading ? (

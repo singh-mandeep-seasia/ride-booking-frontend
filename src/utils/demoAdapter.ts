@@ -479,18 +479,51 @@ export async function handleDemoRequest(
     });
   }
 
+  // Rider Vehicles (availability, update, delete)
+  if (url.match(/\/api\/v1\/rider\/vehicles\/[^/]+\/availability/)) {
+    const id = url.split("/api/v1/rider/vehicles/")[1]?.split("/")[0];
+    const found = demoVehicles.find((v) => String(v.id) === String(id));
+    if (found) {
+      const next = Boolean(body.is_available ?? body.is_active);
+      found.is_active = next;
+      found.is_available = next;
+    }
+    return ok(config, found ?? { id, is_active: Boolean(body.is_available ?? body.is_active) });
+  }
+  if (url.match(/\/api\/v1\/rider\/vehicles\/[^/]+$/)) {
+    const id = url.split("/api/v1/rider/vehicles/")[1];
+    const idx = demoVehicles.findIndex((v) => String(v.id) === String(id));
+    if (method === "delete") {
+      if (idx >= 0) demoVehicles.splice(idx, 1);
+      return ok(config, { deleted: true });
+    }
+    if (method === "put" && idx >= 0) {
+      demoVehicles[idx] = {
+        ...demoVehicles[idx],
+        make: String(body.make ?? body.brand ?? demoVehicles[idx].make),
+        model: String(body.model ?? demoVehicles[idx].model),
+        year: Number(body.year ?? demoVehicles[idx].year),
+        color: String(body.color ?? demoVehicles[idx].color),
+        license_plate: String(body.license_plate ?? body.registration_number ?? demoVehicles[idx].license_plate),
+      };
+      return ok(config, demoVehicles[idx]);
+    }
+  }
+
   // Vehicles & Categories
   if (url.includes("/api/vehicles/categories/")) return ok(config, DEMO_CATEGORIES);
   if (url.includes("/api/vehicles/")) {
     if (method === "post") {
       const v: Vehicle = {
         id: `veh-${Date.now()}`,
-        make: String(body.make || "Maruti"),
+        make: String(body.make ?? body.brand ?? "Maruti"),
         model: String(body.model || "Dzire"),
         year: Number(body.year || 2024),
         color: String(body.color || "White"),
-        license_plate: String(body.license_plate || "DL 01 XX 0001"),
+        license_plate: String(body.license_plate ?? body.registration_number ?? "DL 01 XX 0001"),
         verification_status: "pending",
+        is_active: true,
+        is_available: true,
       };
       demoVehicles.push(v);
       return ok(config, v);
@@ -535,7 +568,6 @@ export async function handleDemoRequest(
         id: `bk-${Date.now().toString().slice(-4)}`,
         customer_id: currentUser.id,
         customer_name: currentUser.full_name,
-        driver: demoBookings[0].driver,
         pickup_address: String(body.pickup_address || "Connaught Place"),
         pickup_latitude: Number(body.pickup_latitude || 28.6315),
         pickup_longitude: Number(body.pickup_longitude || 77.2167),
@@ -543,7 +575,7 @@ export async function handleDemoRequest(
         dropoff_latitude: Number(body.dropoff_latitude || 28.5562),
         dropoff_longitude: Number(body.dropoff_longitude || 77.1),
         vehicle_category_name: "RydrGo",
-        status: "driver_assigned",
+        status: "searching",
         estimated_fare: 245,
         distance_km: 14.8,
         duration_minutes: 31,
@@ -554,6 +586,38 @@ export async function handleDemoRequest(
       return ok(config, created);
     }
     return ok(config, demoBookings);
+  }
+
+  // Rider Rides (requests, active, accept, reject)
+  if (url.includes("/api/v1/rider/rides/requests")) {
+    return ok(
+      config,
+      demoBookings.filter((b) => ["pending", "searching"].includes(b.status))
+    );
+  }
+  if (url.includes("/api/v1/rider/rides/active")) {
+    const active =
+      demoBookings.find((b) =>
+        ["accepted", "driver_assigned", "arrived", "in_progress"].includes(b.status)
+      ) ?? null;
+    return ok(config, active);
+  }
+  if (url.match(/\/api\/v1\/rider\/rides\/[^/]+\/(accept|reject)/)) {
+    const id = url.split("/api/v1/rider/rides/")[1]?.split("/")[0];
+    const found = demoBookings.find((b) => String(b.id) === String(id)) || demoBookings[0];
+    if (url.includes("/accept") && found) {
+      found.status = "accepted";
+      found.driver = found.driver ?? demoBookings.find((b) => b.driver)?.driver ?? {
+        id: "demo-driver-1",
+        full_name: "Vikram Singh",
+        phone: "+91 98765 43210",
+        rating: 4.9,
+      };
+    }
+    if (url.includes("/reject") && found) {
+      found.status = "cancelled";
+    }
+    return ok(config, found);
   }
 
   // Driver endpoints
@@ -607,6 +671,18 @@ export async function handleDemoRequest(
   }
 
   // Notifications, Coupons, Reviews, Support, Admin
+  if (url.includes("/api/notifications/read-all/")) {
+    demoNotifications.forEach((n) => {
+      n.is_read = true;
+    });
+    return ok(config, { updated: demoNotifications.length });
+  }
+  if (url.match(/\/api\/notifications\/[^/]+\/read\//)) {
+    const id = url.split("/api/notifications/")[1]?.split("/")[0];
+    const found = demoNotifications.find((n) => n.id === id);
+    if (found) found.is_read = true;
+    return ok(config, found ?? { id, is_read: true });
+  }
   if (url.includes("/api/notifications/")) return ok(config, demoNotifications);
   if (url.includes("/api/coupons/")) {
     if (method === "post") {

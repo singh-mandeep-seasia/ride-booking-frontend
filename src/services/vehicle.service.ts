@@ -35,6 +35,7 @@ interface BackendVehicle {
   seating_capacity?: number;
   vehicle_image?: string | null;
   is_active?: boolean;
+  is_available?: boolean;
 }
 
 function mapCategory(raw: BackendVehicleCategory): VehicleCategory {
@@ -61,7 +62,8 @@ function mapVehicle(raw: BackendVehicle): Vehicle {
     year: raw.year ?? new Date().getFullYear(),
     color: raw.color,
     license_plate: raw.license_plate ?? raw.registration_number ?? "",
-    is_active: raw.is_active,
+    is_active: raw.is_active ?? raw.is_available,
+    is_available: raw.is_available ?? raw.is_active,
   };
 }
 
@@ -104,10 +106,45 @@ export const vehicleService = {
     };
   },
 
-  update: (id: string, payload: Partial<Vehicle>) =>
-    api.put<Vehicle>(API_ENDPOINTS.VEHICLES.DETAIL(id), payload),
+  update: async (id: string, payload: Partial<Vehicle>) => {
+    const body: Record<string, unknown> = {
+      ...(payload.make !== undefined ? { brand: payload.make, make: payload.make } : {}),
+      ...(payload.model !== undefined ? { model: payload.model } : {}),
+      ...(payload.make || payload.model
+        ? { vehicle_name: `${payload.make ?? ""} ${payload.model ?? ""}`.trim() }
+        : {}),
+      ...(payload.year !== undefined ? { year: payload.year } : {}),
+      ...(payload.color !== undefined ? { color: payload.color } : {}),
+      ...(payload.license_plate !== undefined
+        ? { registration_number: payload.license_plate, license_plate: payload.license_plate }
+        : {}),
+      ...(payload.category_id !== undefined && payload.category_id !== ""
+        ? { category_id: Number(payload.category_id) || payload.category_id }
+        : {}),
+    };
+    const res = await api.put<ApiResponse<BackendVehicle> | BackendVehicle>(
+      API_ENDPOINTS.VEHICLES.RIDER_DETAIL(id),
+      body
+    );
+    return {
+      ...res,
+      data: mapVehicle(unwrapData(res.data)),
+    };
+  },
 
-  remove: (id: string) => api.delete(API_ENDPOINTS.VEHICLES.DETAIL(id)),
+  updateAvailability: async (id: string, isAvailable: boolean) => {
+    const res = await api.patch<ApiResponse<BackendVehicle> | BackendVehicle>(
+      API_ENDPOINTS.VEHICLES.RIDER_AVAILABILITY(id),
+      { is_available: isAvailable, is_active: isAvailable }
+    );
+    const data = unwrapData(res.data);
+    return {
+      ...res,
+      data: data && typeof data === "object" && "id" in data ? mapVehicle(data) : data,
+    };
+  },
+
+  remove: (id: string) => api.delete(API_ENDPOINTS.VEHICLES.RIDER_DETAIL(id)),
 
   uploadImage: (id: string | number, file: File) => {
     const formData = new FormData();

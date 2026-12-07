@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { notificationService } from "@/services/notification.service";
+import { toast } from "@/store/toastStore";
 import type { AppNotification } from "@/types";
 import { handleAppError } from "@/utils/errorHandler";
 
 export function useNotifications() {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [markingAll, setMarkingAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchNotifications = useCallback(async () => {
@@ -34,6 +36,24 @@ export function useNotifications() {
     }
   }, []);
 
+  const markAllAsRead = useCallback(async () => {
+    const unreadIds = notifications.filter((n) => !n.is_read).map((n) => n.id);
+    if (unreadIds.length === 0) return;
+    setMarkingAll(true);
+    try {
+      await notificationService.markAllAsRead(unreadIds);
+      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+      toast.success("All notifications marked as read");
+    } catch (err) {
+      toast.error(
+        "Action failed",
+        handleAppError(err, "useNotifications.markAllAsRead").message
+      );
+    } finally {
+      setMarkingAll(false);
+    }
+  }, [notifications]);
+
   useEffect(() => {
     void fetchNotifications();
   }, [fetchNotifications]);
@@ -44,8 +64,10 @@ export function useNotifications() {
     notifications,
     unreadCount,
     loading,
+    markingAll,
     error,
     refetch: fetchNotifications,
     markAsRead,
+    markAllAsRead,
   };
 }

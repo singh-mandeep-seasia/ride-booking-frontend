@@ -333,7 +333,21 @@ export function RideDetailPage() {
               </div>
             )}
 
-            {booking.otp && isActive && (
+            {["pending", "searching"].includes(booking.status) && !booking.driver && (
+              <div className="flex items-start gap-3 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] p-4">
+                <span className="mt-1 h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-amber-400" />
+                <div>
+                  <p className="text-sm font-semibold text-amber-200">
+                    Waiting for a driver to accept
+                  </p>
+                  <p className="mt-0.5 text-xs text-zinc-400">
+                    Your request has been sent to nearby online drivers. Once a driver chooses to accept, their details and your trip OTP will appear here.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {booking.otp && isActive && !["pending", "searching"].includes(booking.status) && (
               <div className="rounded-xl border border-white/15 bg-black/50 p-4 text-white">
                 <p className="text-xs text-zinc-400">Share OTP with driver to start ride</p>
                 <p className="mt-1 text-2xl font-bold tracking-widest text-[#FACC15]">{booking.otp}</p>
